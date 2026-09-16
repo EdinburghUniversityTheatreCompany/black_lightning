@@ -31,7 +31,7 @@ class News < ApplicationRecord
   validates :slug, length: { maximum: 255 }
   include Sluggable
 
-  resourcify
+  # resourcify
 
   ##
   # Use the format id-slug for urls. e.g. /news/1-mynews
