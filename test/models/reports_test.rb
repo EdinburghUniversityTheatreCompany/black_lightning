@@ -7,8 +7,8 @@ class ReportsTest < ActiveSupport::TestCase
     assert_empty report.validate
   end
 
-  test "create roles report" do
-    report = Reports::Roles.new.create
+  test "create groups report" do
+    report = Reports::Groups.new.create
     assert_empty report.validate
   end
 

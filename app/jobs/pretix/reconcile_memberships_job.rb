@@ -2,7 +2,7 @@
 
 module Pretix
   # Nightly. Brings every pretix membership back in line with the website's
-  # member roles.
+  # member groups.
   #
   # This job is what makes the sync CORRECT; the per-user triggers only make it
   # immediate. Several paths cannot be hooked at all (see

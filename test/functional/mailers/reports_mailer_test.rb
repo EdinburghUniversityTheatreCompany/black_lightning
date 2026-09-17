@@ -7,7 +7,7 @@ class ReportsMailerTest < ActionMailer::TestCase
     mail = nil
 
     assert_difference "ActionMailer::Base.deliveries.count" do
-      mail = ReportsMailer.send_report(user, "Reports::Roles").deliver_now
+      mail = ReportsMailer.send_report(user, "Reports::Groups").deliver_now
     end
 
     assert_equal [ user.email ], mail.to

@@ -26,8 +26,8 @@ class Admin::Permission < ApplicationRecord
   end
 
   DISABLED_PERMISSIONS = %w[update create delete].freeze
-  # Roles whose permissions are not managed in the grid. Admin has :manage, :all in code.
-  EXCLUDED_ROLES = [ "Admin" ].freeze
+  # Groups whose permissions are not managed in the grid. Admin has :manage, :all in code.
+  EXCLUDED_GROUPS = [ "Admin" ].freeze
 
   ##
   # Creates, Adds an existing or Removes a Admin::Permission from a group for the

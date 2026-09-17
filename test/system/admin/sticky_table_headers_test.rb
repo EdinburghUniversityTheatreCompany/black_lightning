@@ -198,7 +198,7 @@ module Admin
         admin_reimbursements_export_path => 1, admin_reimbursements_status_path => 1,
         admin_reimbursements_my_budgets_path => 1, admin_climate_sensors_path => 1,
         debt_overview_admin_events_path => 1, admin_permissions_path => 1,
-        permissions_admin_role_path(roles(:committee)) => 1
+        permissions_admin_group_path(groups(:committee)) => 1
       }.each do |path, tables|
         visit path
         assert_selector "main"

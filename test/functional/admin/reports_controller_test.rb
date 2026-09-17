@@ -24,8 +24,8 @@ class Admin::ReportsControllerTest < ActionController::TestCase
     assert_redirected_to admin_reports_path
   end
 
-  test "put roles report" do
-    put :roles
+  test "put groups report" do
+    put :groups
 
     assert_redirected_to admin_reports_path
   end

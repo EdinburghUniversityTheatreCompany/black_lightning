@@ -17,7 +17,7 @@ class Pretix::MembershipSyncIntegrationTest < ActiveSupport::TestCase
 
   setup do
     @user = FactoryBot.create(:user, email: "member@example.com")
-    @user.add_role :member
+    @user.join_group :member
   end
 
   test "creates a membership for an entitled user through the real client" do
@@ -42,7 +42,7 @@ class Pretix::MembershipSyncIntegrationTest < ActiveSupport::TestCase
   end
 
   test "expires every membership of a user who has lost the role" do
-    @user.remove_role :member
+    @user.leave_group :member
 
     http = FakeHttp.new([
       page([ customer_row ]),
@@ -92,7 +92,7 @@ class Pretix::MembershipSyncIntegrationTest < ActiveSupport::TestCase
     # pretix keeps the email claim from the FIRST login, and 30 live customers still
     # carry the @sms form that User.normalizes rewrites; downcasing alone found no User.
     student = FactoryBot.create(:user, email: "s1234567@sms.ed.ac.uk")
-    student.add_role :member
+    student.join_group :member
     assert_equal "s1234567@ed.ac.uk", student.reload.email, "the model rewrites the domain on save"
 
     http = FakeHttp.new([

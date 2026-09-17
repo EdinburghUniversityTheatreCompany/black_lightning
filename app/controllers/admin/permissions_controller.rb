@@ -5,17 +5,17 @@ class Admin::PermissionsController < AdminController
   ACTIONS = %w[read create update delete manage].freeze
 
   authorize_resource
-  before_action :set_models_and_roles
-  before_action :load_managed_role, only: %i[group_grid update_group_grid role_grid update_role_grid]
+  before_action :set_models_and_groups
+  before_action :load_managed_group, only: %i[group_grid update_group_grid role_grid update_role_grid]
   ##
-  # Shows a grid for selecting permissions for each role.
+  # Shows a grid for selecting permissions for each group.
   ##
   def grid
     @title = "Permissions"
   end
 
   def group_grid
-    @roles = [ @group ]
+    @groups = [ @group ]
     @title = "Permissions: #{@group.name}"
   end
 
@@ -37,32 +37,32 @@ class Admin::PermissionsController < AdminController
   # Takes the data posted from the grid and sets the permissions.
   ##
   def update_grid
-    @roles.each { |role| save_grid(role) }
+    @groups.each { |group| save_grid(group) }
 
     redirect_to admin_permissions_url
   end
 
   private
 
-  def load_managed_role
+  def load_managed_group
     @group = Group.includes(:permissions).find(params[:id])
-    return unless Admin::Permission::EXCLUDED_ROLES.include?(@group.name)
+    return unless Admin::Permission::EXCLUDED_GROUPS.include?(@group.name)
 
     redirect_to admin_group_path(@group), alert: "Permissions for #{@group.name} are not managed here."
   end
 
-  def save_grid(role)
-    models = params["[#{role.name}]"]
-    # Skip roles absent from the post: unchecked boxes submit nothing, so a partial
-    # load would wipe the role.
+  def save_grid(group)
+    models = params["[#{group.name}]"]
+    # Skip groups absent from the post: unchecked boxes submit nothing, so a partial
+    # load would wipe the group.
     return unless models
 
     (@models.map(&:name) + @miscellaneous_permission_subject_classes.keys).uniq.each do |model_name|
-      Admin::Permission.update_permission(role, model_name, models[model_name]&.keys || [])
+      Admin::Permission.update_permission(group, model_name, models[model_name]&.keys || [])
     end
   end
 
-  def set_models_and_roles
+  def set_models_and_groups
     @actions = ACTIONS
     @miscellaneous_permission_subject_classes = {
       "Admin::StaffingJob" => { "sign_up_for" => "Sign Up For Staffing" },
@@ -93,7 +93,7 @@ class Admin::PermissionsController < AdminController
                   Reimbursements::FinancialYear, Reimbursements::CostCentre, Reimbursements::NominalCode,
                   Climate::Sensor, Climate::Reading, EventOccurrence ]).uniq.sort_by(&:name)
 
-    role_exclude = Admin::Permission::EXCLUDED_ROLES
-    @roles = Role.includes(:permissions).where.not(name: role_exclude).left_joins(:permissions).group(:id).order("COUNT(admin_permissions.id) DESC")
+    group_exclude = Admin::Permission::EXCLUDED_GROUPS
+    @groups = Group.includes(:permissions).where.not(name: group_exclude).left_joins(:permissions).group(:id).order("COUNT(admin_permissions.id) DESC")
   end
 end

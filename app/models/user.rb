@@ -679,8 +679,8 @@ class User < ApplicationRecord
     in_group?(group)
   end
 
-  # Facts read from the role, NOT permissions: they drive mailing lists, the membership report and
-  # the annual archive, so a grid checkbox on another role must not make its holders members.
+  # Facts read from the group, NOT permissions: they drive mailing lists, the membership report and
+  # the annual archive, so a grid checkbox on another group must not make its holders members.
   # A life member is not a member here; only pretix treats them as one
   # (Pretix::MembershipSync::ENTITLING_ROLES).
   def member?
@@ -691,7 +691,7 @@ class User < ApplicationRecord
     in_group?("Committee")
   end
 
-  # Admin is the one role Ability reads directly (can :manage, :all); everything else is the grid.
+  # Admin is the one group Ability reads directly (can :manage, :all); everything else is the grid.
   def admin?
     in_group?("Admin")
   end

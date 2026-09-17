@@ -33,11 +33,11 @@ module ClimateTestHelpers
 
   private
 
-  def grant_permission(user, role_name, action, subject)
-    role = ::Role.find_by(name: role_name) || ::Role.create!(name: role_name).tap do |r|
+  def grant_permission(user, group_name, action, subject)
+    group = ::Group.find_by(name: group_name) || ::Group.create!(name: group_name).tap do |r|
       r.permissions << Admin::Permission.create(action: action, subject_class: subject)
     end
-    user.add_role(role_name)
-    role
+    user.join_group(group_name)
+    group
   end
 end

@@ -160,10 +160,10 @@ class UserDuplicateDetectionTest < ActiveSupport::TestCase
     assert_equal 2, user2.overlapping_team_memberships_with(user1)
   end
 
-  test "merge_stats_as_source returns totals, overlap and roles" do
+  test "merge_stats_as_source returns totals, overlap and groups" do
     target = FactoryBot.create(:user)
     source = FactoryBot.create(:user)
-    source.add_role(:member)
+    source.join_group(:member)
 
     show_a = FactoryBot.create(:show)
     show_b = FactoryBot.create(:show)
@@ -175,6 +175,6 @@ class UserDuplicateDetectionTest < ActiveSupport::TestCase
 
     assert_equal 2, stats[:team_memberships][:total]
     assert_equal 1, stats[:team_memberships][:overlapping]
-    assert_includes stats[:roles].map(&:downcase), "member"
+    assert_includes stats[:groups].map(&:downcase), "member"
   end
 end

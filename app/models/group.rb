@@ -20,7 +20,7 @@ class Group < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, :resource_type, length: { maximum: 255 }
   validates :resource_type, length: { maximum: 255 }
-  # Roles the code names directly (`in_group`), so they cannot be renamed.
+  # Groups the code names directly (`in_group`), so they cannot be renamed.
   # Matched case-insensitively: the code asks for :member and "Member" alike. Archiving is
   # unaffected, as it creates a suffixed sibling.
   HARDCODED_NAMES = [ "Admin", "Committee", "Member", "Life Member", "DM Trained", "Business Manager", "First Aid Trained", "Bar Trained", "Tool Trained", "Opportunity Reviewer", "Advance Proposal Checker" ].freeze
@@ -122,7 +122,7 @@ class Group < ApplicationRecord
 
   private
 
-  # Only entitling roles are worth a pretix round trip.
+  # Only entitling groups are worth a pretix round trip.
   def sync_pretix_memberships(user_ids)
     return unless Pretix::MembershipSync::ENTITLING_ROLES.include?(name.to_s.downcase.strip)
 
@@ -132,7 +132,7 @@ class Group < ApplicationRecord
   def prevent_hardcoded_destruction
     return unless Group.hardcoded_name?(name)
 
-    errors.add(:base, "Cannot delete hardcoded role '#{name}' as it is referenced in code")
+    errors.add(:base, "Cannot delete hardcoded group '#{name}' as it is referenced in code")
     throw(:abort)
   end
 

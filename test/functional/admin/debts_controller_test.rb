@@ -11,7 +11,7 @@ class Admin::DebtsControllerTest < ActionController::TestCase
     get :index
     assert_response :success
 
-    assert_equal User.with_role(:member).all.ids.sort, assigns(:users).ids.sort
+    assert_equal User.in_group(:member).all.ids.sort, assigns(:users).ids.sort
   end
 
   test "should get index with only in debt" do

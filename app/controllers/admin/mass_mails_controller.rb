@@ -94,7 +94,7 @@ class Admin::MassMailsController < AdminController
 
   def send_mail(mail)
     begin
-      mail.update! sender: current_user, recipients: User.with_role(:member)
+      mail.update! sender: current_user, recipients: User.in_group(:member)
       mail.prepare_send!
 
       @error_message = nil

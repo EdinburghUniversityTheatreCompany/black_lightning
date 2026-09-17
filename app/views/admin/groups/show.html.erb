@@ -34,7 +34,7 @@
 <% fields[:users] = { type: 'content', header: "Users (#{@users.count})", content: render("users_table") } %>
 
 <% content_for :extra_show_actions do %>
-  <% if can?(:manage, Admin::Permission) && !Admin::Permission::EXCLUDED_ROLES.include?(@group.name) %>
+  <% if can?(:manage, Admin::Permission) && !Admin::Permission::EXCLUDED_GROUPS.include?(@group.name) %>
     <%= link_to "Permissions", permissions_admin_group_path(@group), class: btn_classes(:secondary) %>
   <% end %>
 

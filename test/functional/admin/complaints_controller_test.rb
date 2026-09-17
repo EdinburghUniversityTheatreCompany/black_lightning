@@ -3,7 +3,7 @@ require "test_helper"
 class Admin::ComplaintsControllerTest < ActionController::TestCase
   setup do
     admin = users(:admin)
-    admin.add_role("Welfare Contact")
+    admin.join_group("Welfare Contact")
 
     sign_in admin
 

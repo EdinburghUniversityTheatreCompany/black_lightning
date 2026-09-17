@@ -28,7 +28,7 @@ class Admin::MembershipControllerTest < ActionController::TestCase
     get :check_membership, params: { search: user.last_name }
     assert_equal not_found_response, response.body
 
-    user.add_role :member
+    user.join_group :member
 
     get :check_membership, params: { search: user.first_name.last + " " + user.last_name.first }
     assert_match '{"response":"Dennis Donkey is a current member","image":"', response.body
@@ -38,8 +38,8 @@ class Admin::MembershipControllerTest < ActionController::TestCase
   test "search for a DM Trained user" do
     user = FactoryBot.create(:user, first_name: "Membership", last_name: "DM Trained and Member")
 
-    user.add_role "DM Trained"
-    user.add_role :member
+    user.join_group "DM Trained"
+    user.join_group :member
 
     get :check_membership, params: { search: user.first_name }
     assert_match "Membership DM Trained and Member is a current member and is DM trained", response.body

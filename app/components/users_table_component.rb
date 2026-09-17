@@ -1,5 +1,5 @@
 # A searchable list of users, with an optional second column: a Remove button per user
-# (role membership; `remove_url` maps a user id to its path) or their attendance count
+# (group membership; `remove_url` maps a user id to its path) or their attendance count
 # (maintenance sessions).
 class UsersTableComponent < ViewComponent::Base
   SEARCH_FIELDS = { full_name_cont: { slug: "defaults.name" } }.freeze
@@ -38,7 +38,7 @@ class UsersTableComponent < ViewComponent::Base
     helpers.button_to(
       "Remove", @remove_url.call(user.id), method: :delete,
       class: ButtonComponent.classes_for(variant: :danger, size: :sm),
-      form: { style: "display:contents", data: { turbo_confirm: "Remove #{user.name} from this role?" } }
+      form: { style: "display:contents", data: { turbo_confirm: "Remove #{user.name} from this group?" } }
     )
   end
 end

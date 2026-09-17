@@ -432,17 +432,6 @@ ChaosRails::Application.routes.draw do
       end
     end
 
-    resources :roles do
-      member do
-        get "permissions", to: "permissions#role_grid", as: "permissions"
-        post "permissions", to: "permissions#update_role_grid"
-        post "add_user", to: "roles#add_user"
-        delete "remove_user/:user_id", to: "roles#remove_user", as: "remove_user"
-        delete "purge", to: "roles#purge"
-        put "archive", to: "roles#archive"
-      end
-    end
-
     get  "/permissions/grid", to: "permissions#grid", as: :permissions
     post "/permissions/grid", to: "permissions#update_grid", as: :update_permissions
 
@@ -538,7 +527,7 @@ ChaosRails::Application.routes.draw do
 
     get "/reports/", to: "reports#index", as: "reports"
     namespace "reports" do
-      %w[roles members newsletter_subscribers staffing].each do |action|
+      %w[groups members newsletter_subscribers staffing].each do |action|
         put action, action: action, as: action
       end
     end

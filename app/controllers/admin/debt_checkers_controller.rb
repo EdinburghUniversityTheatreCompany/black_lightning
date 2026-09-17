@@ -58,7 +58,7 @@ class Admin::DebtCheckersController < AdminController
 
     users = User.where(id: @exact_matches.map { |m| m[:user].id } + @fuzzy_matches.flat_map { |m| m[:existing_users].map(&:id) })
     @in_debt_ids = users.in_debt.pluck(:id).to_set
-    @member_ids = users.with_role(:member).pluck(:id).to_set
+    @member_ids = users.in_group(:member).pluck(:id).to_set
   end
 
   def exact_match(item, match_type)

@@ -95,11 +95,11 @@ class Admin::MembershipImportsController < AdminController
 
   def activate(user)
     unless user.member?
-      user.add_role(:member)
+      user.join_group(:member)
       user.send_welcome_email
     end
 
-    # Collected even when the role was already held: the placeholder email may have
+    # Collected even when the group was already held: the placeholder email may have
     # been rewritten, and pretix matches on email.
     @synced_user_ids << user.id
   end

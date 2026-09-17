@@ -44,7 +44,7 @@ FactoryBot.define do
 
     factory :member do
       after(:create) do |user, _evaluator|
-        user.add_role :member
+        user.join_group :member
       end
 
       factory :member_with_phone_number do
@@ -54,14 +54,14 @@ FactoryBot.define do
 
     factory :committee do
       after(:create) do |user, _evaluator|
-        user.add_role :member
-        user.add_role "Committee"
+        user.join_group :member
+        user.join_group "Committee"
       end
     end
 
     factory :admin do
       after(:create) do |user, _evaluator|
-        user.add_role :admin
+        user.join_group :admin
       end
     end
   end

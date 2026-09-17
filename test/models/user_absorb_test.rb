@@ -65,16 +65,16 @@ class UserAbsorbTest < ActiveSupport::TestCase
   end
 
   test "absorb unions roles without duplicating them and never transfers Admin" do
-    @source_user.add_role(:admin)
-    @source_user.add_role(:committee)
+    @source_user.join_group(:admin)
+    @source_user.join_group(:committee)
 
     result = @target_user.absorb(@source_user)
 
     assert result[:success], result[:errors].inspect
-    assert @target_user.has_role?(:committee)
-    assert_not @target_user.has_role?(:admin)
+    assert @target_user.in_group?(:committee)
+    assert_not @target_user.in_group?(:admin)
     assert_equal 1, @target_user.roles.where(name: "Member").count
-    assert_equal [ "Committee" ], result[:transferred][:roles]
+    assert_equal [ "Committee" ], result[:transferred][:groups]
   end
 
   test "absorb takes the source's email only when the target holds an unknown_ placeholder" do

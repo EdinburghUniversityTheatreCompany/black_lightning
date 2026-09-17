@@ -26,7 +26,7 @@ class Reports::Staffing
     current_date = Date.new(@start_year, 1, 1)
 
     # Pluck only the emitted columns, not a User per member held across every sheet.
-    members = User.with_role(:member).order(:last_name, :first_name).pluck(:id, :first_name, :last_name, :email)
+    members = User.in_group(:member).order(:last_name, :first_name).pluck(:id, :first_name, :last_name, :email)
     member_ids = members.map(&:first)
 
     owes_staffing = wb.styles.add_style(fg_color: "FF0000", b: true, type: :dxf)

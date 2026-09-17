@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Pretix
-  # One person's membership, straight after a login, an import or a role change.
+  # One person's membership, straight after a login, an import or a membership change.
   # Purely for immediacy: ReconcileMembershipsJob guarantees the answer, so this
   # job may fail or never run without anything ending up permanently wrong. Hence
   # no retry, and a failure is logged rather than raised (a raise would requeue

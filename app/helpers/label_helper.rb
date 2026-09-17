@@ -1,12 +1,12 @@
 module LabelHelper
     # Labels for the team member list and the user profile. `deadline` is the proposal deadline,
     # if any; `show_member_status_when` is :positive, :negative, :always or :never; `exhaustive`
-    # adds role labels such as Admin.
+    # adds group labels such as Admin.
     def user_labels_for(user, deadline, show_member_status_when = :never, exhaustive = false)
         output_labels = []
 
         if show_member_status_when != :never
-            is_life_member = user.has_role?("life member")
+            is_life_member = user.in_group?("life member")
             is_eutc_member = user.member?
 
             show_member_status = case show_member_status_when
@@ -38,9 +38,9 @@ module LabelHelper
             output_labels << { label_class: "bg-admin-rotate", text: "Admin" }
         end
 
-        user.roles.trained.each do |role|
-            label_class = role.name == "First Aid Trained" ? "bg-success" : "bg-info"
-            output_labels << { label_class: label_class, text: role.name }
+        user.groups.trained.each do |group|
+            label_class = group.name == "First Aid Trained" ? "bg-success" : "bg-info"
+            output_labels << { label_class: label_class, text: group.name }
         end
 
         now = debt_kinds(user, Date.current)

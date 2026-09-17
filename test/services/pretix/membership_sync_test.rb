@@ -118,7 +118,7 @@ class Pretix::MembershipSyncTest < ActiveSupport::TestCase
 
   test "a life member is entitled just as a member is" do
     life_member = users(:iolanthe_faerie)
-    life_member.add_role("life member")
+    life_member.join_group("life member")
     client = FakeClient.new(customers: [ customer_hash(life_member.email) ])
 
     assert_equal :created, Pretix::MembershipSync.new(client: client).sync_user(life_member)
@@ -150,7 +150,7 @@ class Pretix::MembershipSyncTest < ActiveSupport::TestCase
     end
   end
 
-  test "expires the membership of someone who has lost the role" do
+  test "expires the membership of someone who has lost the group" do
     client = FakeClient.new(
       customers: [ customer_hash(non_member.email) ],
       memberships: [ membership_hash(id: 7, customer: "cust-#{non_member.email}",

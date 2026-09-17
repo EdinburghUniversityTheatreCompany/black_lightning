@@ -1,6 +1,6 @@
 # This makes sure the member role has permission to access the backend.
 # The reason for giving these permissions is explained in the permissions.yml file.
-# Roles:
+# Groups:
 # 1 - member
 # 2 - committee
 # 3 - admin
@@ -26,7 +26,7 @@ show_staffing:
   group_id:       2
   permission_id: 4
 
-commitee_manage_roles:
+commitee_manage_groups:
   group_id:       2
   permission_id: 5
 
