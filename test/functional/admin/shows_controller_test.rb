@@ -18,9 +18,9 @@ class Admin::ShowsControllerTest < ActionController::TestCase
 
   test "index offers the members-only text search to every backend user, not only members" do
     backend_only = FactoryBot.create(:user)
-    Role.create!(name: "Backend Only").tap do |role|
-      role.permissions << admin_permissions(:access_backend)
-      backend_only.add_role(role)
+    Group.create!(name: "Backend Only").tap do |group|
+      group.permissions << admin_permissions(:access_backend)
+      backend_only.join_group(group)
     end
     assert_not backend_only.member?
     sign_in backend_only
@@ -54,7 +54,7 @@ class Admin::ShowsControllerTest < ActionController::TestCase
   test "should get show with a team member that is DM trained" do
     @show = FactoryBot.create(:show, team_member_count: 1)
 
-    @show.users.first.add_role "DM Trained"
+    @show.users.first.join_group "DM Trained"
 
     get :show, params: { id: @show }
 

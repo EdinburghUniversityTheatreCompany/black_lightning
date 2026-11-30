@@ -1,5 +1,5 @@
 FactoryBot.define do
-  factory :role, class: Role do
+  factory :group, class: Group do
     name { generate :random_string }
   end
 end

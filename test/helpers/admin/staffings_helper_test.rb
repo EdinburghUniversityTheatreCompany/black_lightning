@@ -63,7 +63,7 @@ class Admin::StaffingsHelperTest < ActionView::TestCase
     give_member_permission_to_sign_up_for_staffing
 
     dm = users(:member_with_phone_number)
-    dm.add_role "DM Trained"
+    dm.join_group "DM Trained"
 
     assert check_if_current_user_can_sign_up(dm, "DuTy maNager")
 
@@ -74,7 +74,7 @@ class Admin::StaffingsHelperTest < ActionView::TestCase
     give_member_permission_to_sign_up_for_staffing
 
     dm = users(:member_with_phone_number)
-    dm.add_role "DM Trained"
+    dm.join_group "DM Trained"
 
     assert_not check_if_current_user_can_sign_up(dm, "comMittee reP")
     assert_equal [ "You are not on committee. If you think this is a mistake, please contact the Secretary." ], flash[:error]
@@ -83,6 +83,6 @@ class Admin::StaffingsHelperTest < ActionView::TestCase
   private
 
   def give_member_permission_to_sign_up_for_staffing
-    Role.find_by(name: :member).permissions << Admin::Permission.create(action: "sign_up_for", subject_class: "Admin::StaffingJob")
+    Group.find_by(name: :member).permissions << Admin::Permission.create(action: "sign_up_for", subject_class: "Admin::StaffingJob")
   end
 end

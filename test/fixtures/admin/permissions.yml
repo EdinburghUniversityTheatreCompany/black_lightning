@@ -28,12 +28,12 @@ show_staffing:
   action: show
   subject_class: Admin::Staffing
 
-# To test if the Role show page displays the correct message when not having the permission to create membership activation tokens.
-# and to make sure committee cannot add_user to roles even if they have manage permission.
-manage_roles:
+# To test if the Group show page displays the correct message when not having the permission to create membership activation tokens.
+# and to make sure committee cannot join users to groups even if they have manage permission.
+manage_groups:
   id: 5
   action: manage
-  subject_class: Role
+  subject_class: Group
 
 can_sign_up_for_staffing:
   id: 7
@@ -72,15 +72,15 @@ can_manage_users:
   subject_class: User
 
 # The committee resources page (admin/static#committee). Given to committee so the
-# fixture role keeps the access the production role is migrated to.
+# fixture group keeps the access the production group is migrated to.
 access_committee:
   id: 15
   action: access
   subject_class: committee
 
 # Read and index every proposal once its call's submission deadline has passed. Replaced the
-# has_role?("Proposal Checker") || has_role?("Committee") check in Ability; given to committee
-# so the fixture role keeps the access the production role is migrated to.
+# in_group?("Proposal Checker") || in_group?("Committee") check in Ability; given to committee
+# so the fixture group keeps the access the production group is migrated to.
 review_proposals:
   id: 16
   action: review

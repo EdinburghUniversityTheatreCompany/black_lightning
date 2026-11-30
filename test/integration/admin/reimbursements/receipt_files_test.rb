@@ -14,32 +14,32 @@ module Admin
 
       setup do
         backend = -> { Permission.create(action: "access", subject_class: "backend") }
-        producer = Role.create!(name: "Producer")
+        producer = Group.create!(name: "Producer")
         producer.permissions << Permission.create(action: "access", subject_class: "reimbursements")
         producer.permissions << backend.call
-        finance = Role.create!(name: "Reimbursements Finance")
+        finance = Group.create!(name: "Reimbursements Finance")
         finance.permissions << Permission.create(action: "manage", subject_class: "reimbursements_finance")
         finance.permissions << backend.call
-        backend_only = Role.create!(name: "Backend Only")
+        backend_only = Group.create!(name: "Backend Only")
         backend_only.permissions << backend.call
 
         @submitter = users(:member)
-        @submitter.add_role("Producer")
+        @submitter.join_group("Producer")
         @submitter_person = create_reimbursements_person(email: @submitter.email, name: "Pat Producer")
 
         @stranger = FactoryBot.create(:user, email: "stranger@example.com")
-        @stranger.add_role("Producer")
+        @stranger.join_group("Producer")
         create_reimbursements_person(email: @stranger.email, name: "Sam Stranger")
 
         @owner = FactoryBot.create(:user, email: "owner@example.com")
-        @owner.add_role("Producer")
+        @owner.join_group("Producer")
         @owner_person = create_reimbursements_person(email: @owner.email, name: "Olive Owner")
 
         @finance_user = FactoryBot.create(:user, email: "finance@example.com")
-        @finance_user.add_role("Reimbursements Finance")
+        @finance_user.join_group("Reimbursements Finance")
 
         @backend_only_user = FactoryBot.create(:user, email: "backend-only@example.com")
-        @backend_only_user.add_role("Backend Only")
+        @backend_only_user.join_group("Backend Only")
 
         @budget = create_reimbursements_budget(owners: [ @owner_person ])
         @expense = create_reimbursements_expense(person: @submitter_person, budget: @budget, receipt: false)

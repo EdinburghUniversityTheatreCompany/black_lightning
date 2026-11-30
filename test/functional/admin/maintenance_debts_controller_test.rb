@@ -13,7 +13,7 @@ class Admin::MaintenanceDebtsControllerTest < ActionController::TestCase
     # Debts by default are assigned to members, so we set one to a non-member,
     # and make sure that the index does not include it.
     non_member_debt = debts.first
-    non_member_debt.user.remove_role(:member)
+    non_member_debt.user.leave_group(:member)
 
     get :index
     assert_response :success
@@ -21,7 +21,7 @@ class Admin::MaintenanceDebtsControllerTest < ActionController::TestCase
     assert_not_nil assigns(:maintenance_debts)
     assert_not assigns(:is_specific_user)
 
-    assert assigns(:maintenance_debts).all? { |debt| debt.user.has_role?(:member) }, "The index includes a few non_members"
+    assert assigns(:maintenance_debts).all? { |debt| debt.user.in_group?(:member) }, "The index includes a few non_members"
     assert_not_includes assigns(:maintenance_debts), non_member_debt
   end
 
@@ -31,7 +31,7 @@ class Admin::MaintenanceDebtsControllerTest < ActionController::TestCase
     # Debts by default are assigned to members, so we set one to a non-member,
     # and make sure that the index does not include it.
     non_member_debt = debts.first
-    non_member_debt.user.remove_role(:member)
+    non_member_debt.user.leave_group(:member)
 
     get :index, params: { show_non_members: "1" }
     assert_response :success

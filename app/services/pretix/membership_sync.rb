@@ -204,7 +204,7 @@ module Pretix
     # The entitlement rule for both paths. Reads the loaded roles rather than
     # querying, so the reconcile can preload them for every customer at once.
     def entitled?(user)
-      user.roles.any? { |role| ENTITLING_ROLES.include?(role.name.to_s.downcase.strip) }
+      user.groups.any? { |role| ENTITLING_ROLES.include?(role.name.to_s.downcase.strip) }
     end
 
     # The stored link wins over the email, so a member who changed address
@@ -219,14 +219,14 @@ module Pretix
       return {} if emails.empty?
 
       # users.email is uniquely indexed, so one email resolves to one User.
-      User.includes(:roles).where(email: emails).index_by { |user| normalize(user.email) }
+      User.includes(:groups).where(email: emails).index_by { |user| normalize(user.email) }
     end
 
     def users_by_link(customers)
       identifiers = customers.filter_map { |customer| customer["identifier"].presence }
       return {} if identifiers.empty?
 
-      User.includes(:roles)
+      User.includes(:groups)
           .where(pretix_customer_identifier: identifiers)
           .index_by(&:pretix_customer_identifier)
     end

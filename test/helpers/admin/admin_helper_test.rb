@@ -3,7 +3,7 @@ require "test_helper"
 ##
 # This does not test conditions, because there is no ability present during testing.
 # You can, however, see that the condition bit works.
-# If you ever find a solution to this, remember that you can give the committee role
+# If you ever find a solution to this, remember that you can give the committee group
 # permission to destroy mass mails and maintenance debts and sign_in as committee.
 ##
 class Admin::AdminHelperTest < ActionView::TestCase

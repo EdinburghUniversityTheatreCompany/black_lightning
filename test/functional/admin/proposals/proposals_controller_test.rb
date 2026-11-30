@@ -22,7 +22,7 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
   test "should show proposal" do
     sign_out @admin
     proposal = FactoryBot.create(:proposal, :with_team_members, call: @call)
-    proposal.users.first.add_role :admin
+    proposal.users.first.join_group :admin
     sign_in proposal.users.first
 
     get :show, params: { id: proposal }
@@ -34,7 +34,7 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
 
     proposal = FactoryBot.create(:proposal, :with_team_members, call: @call)
     user = proposal.users.first
-    user.add_role(:member)
+    user.join_group(:member)
     debtor = proposal.users.last
 
     assert_not_nil user
@@ -163,7 +163,7 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
 
     proposal = FactoryBot.create(:proposal, :with_team_members, call: @call)
 
-    proposal.users.first.add_role :admin
+    proposal.users.first.join_group :admin
     sign_in proposal.users.first
 
     attributes = FactoryBot.attributes_for(:proposal, call_id: @call.id)
@@ -184,7 +184,7 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
     sign_out @admin
     @call.update_attribute(:editing_deadline, DateTime.current.advance(days: 1))
     proposal = FactoryBot.create(:proposal, :with_team_members, call: @call)
-    proposal.users.first.add_role :admin
+    proposal.users.first.join_group :admin
     sign_in proposal.users.first
     first, second = proposal.team_members.order(:id).first(2)
 
@@ -220,7 +220,7 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
     sign_out @admin
 
     proposal = FactoryBot.create(:proposal, :with_team_members, call: @call)
-    proposal.users.first.add_role :admin
+    proposal.users.first.join_group :admin
     sign_in proposal.users.first
 
     attributes = FactoryBot.attributes_for(:proposal, publicity_text: nil, call_id: @call.id)

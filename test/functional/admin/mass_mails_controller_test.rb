@@ -94,7 +94,7 @@ class Admin::MassMailsControllerTest < ActionController::TestCase
   test "should update mass mail with sending" do
     mass_mail = mass_mails(:draft_mass_mail)
     attributes = FactoryBot.attributes_for(:draft_mass_mail)
-    expected_recipient_count = User.with_role(:member).count
+    expected_recipient_count = User.in_group(:member).count
 
     assert_difference "ActionMailer::Base.deliveries.count", expected_recipient_count do
       perform_enqueued_jobs do
@@ -150,16 +150,16 @@ class Admin::MassMailsControllerTest < ActionController::TestCase
   test "Should not send mail when there are no members" do
     mass_mail = mass_mails(:draft_mass_mail)
 
-    members = User.with_role(:member)
+    members = User.in_group(:member)
 
     members.each do |member|
-      member.remove_role :member
+      member.leave_group :member
     end
 
     helper_test_send_mail_with_errors(mass_mail)
 
     members.each do |member|
-      member.add_role :member
+      member.join_group :member
     end
   end
 

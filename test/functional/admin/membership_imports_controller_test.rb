@@ -157,9 +157,9 @@ class Admin::MembershipImportsControllerTest < ActionController::TestCase
 
     assert_redirected_to new_admin_membership_import_path
     assert_equal [ "Import complete: 1 activated, 1 created, 1 skipped" ], flash[:success]
-    assert user_to_activate.reload.has_role?(:member)
+    assert user_to_activate.reload.in_group?(:member)
     created = User.find_by(email: "create@example.com")
-    assert created.has_role?(:member)
+    assert created.in_group?(:member)
     assert_equal "s2222222", created.student_id
     assert_nil User.find_by(email: "skip@example.com")
   end
@@ -189,10 +189,10 @@ class Admin::MembershipImportsControllerTest < ActionController::TestCase
 
     assert_redirected_to new_admin_membership_import_path
     user2.reload
-    assert user2.has_role?(:member)
+    assert user2.in_group?(:member)
     assert_equal "alex@example.com", user2.email
     assert_equal "s1234567", user2.student_id
     user1.reload
-    assert_not user1.has_role?(:member)
+    assert_not user1.in_group?(:member)
   end
 end

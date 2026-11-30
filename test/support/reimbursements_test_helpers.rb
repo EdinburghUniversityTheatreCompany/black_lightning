@@ -182,15 +182,15 @@ module ReimbursementsTestHelpers
     assert_match(/reimbursements-#{slug}-\d{4}-\d{2}-\d{2}\.csv/, disposition)
   end
 
-  # Grants :manage, :reimbursements_finance through the Business Manager role.
+  # Grants :manage, :reimbursements_finance through the Business Manager group.
   def grant_finance_permission(user)
-    grant_role_permission(user, "Business Manager", "manage", "reimbursements_finance")
+    grant_group_permission(user, "Business Manager", "manage", "reimbursements_finance")
   end
 
-  # Grants :access, :reimbursements through a Producer role, to prove portal access alone
+  # Grants :access, :reimbursements through a Producer group, to prove portal access alone
   # does not open the finance surfaces.
   def grant_producer_permission(user)
-    grant_role_permission(user, "Producer", "access", "reimbursements")
+    grant_group_permission(user, "Producer", "access", "reimbursements")
   end
 
   # --- Graph plumbing -------------------------------------------------------
@@ -355,10 +355,10 @@ module ReimbursementsTestHelpers
 
   private
 
-  def grant_role_permission(user, name, action, subject)
-    ::Role.find_by(name: name) || ::Role.create!(name: name).tap do |role|
-      role.permissions << Admin::Permission.create(action: action, subject_class: subject)
+  def grant_group_permission(user, name, action, subject)
+    ::Group.find_by(name: name) || ::Group.create!(name: name).tap do |group|
+      group.permissions << Admin::Permission.create(action: action, subject_class: subject)
     end
-    user.add_role(name)
+    user.join_group(name)
   end
 end

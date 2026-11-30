@@ -81,7 +81,7 @@ class MarkdownControllerTest < ActionController::TestCase
     sign_in users(:admin)
 
     assert_no_difference("Attachment.count") do
-      post :upload, params: { image: png, item_type: "Role", item_id: roles(:member).id }
+      post :upload, params: { image: png, item_type: "Group", item_id: groups(:member).id }
     end
     assert_upload_error :unprocessable_entity, "Unknown item type"
   end

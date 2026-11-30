@@ -8,7 +8,7 @@ module Admin::ReportsHelper
   def list_reports
     # action: name
     {
-      roles: "Roles",
+      groups: "Groups",
       members: "Members",
       newsletter_subscribers: "Newsletter Subscribers",
       staffing: "Staffing"

@@ -15,12 +15,12 @@ class Admin::ReportsController < AdminController
   end
 
   ##
-  # A report containing a list of all users, and lists of users in each role.
+  # A report containing a list of all users, and lists of users in each group.
   #
-  # PUT /admin/reports/roles
+  # PUT /admin/reports/groups
   ##
-  def roles
-    ReportsMailer.send_report(current_user, "Reports::Roles").deliver_later
+  def groups
+    ReportsMailer.send_report(current_user, "Reports::Groups").deliver_later
 
     redirect_to admin_reports_path, notice: "The roles report will be emailed to you when it is ready."
   end

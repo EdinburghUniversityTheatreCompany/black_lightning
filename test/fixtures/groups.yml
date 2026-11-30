@@ -1,6 +1,6 @@
 # == Schema Information
 #
-# Table name: roles
+# Table name: groups
 #
 # *id*::            <tt>integer, not null, primary key</tt>
 # *name*::          <tt>string(255)</tt>
@@ -34,6 +34,9 @@ welfare:
   id: 4
   name: "Welfare Contact"
 
+life_member:
+  name: "Life Member"
+
 bar_trained:
   name: "Bar Trained"
 
@@ -49,8 +52,8 @@ tool_trained:
 opportunity_reviewer:
   id: 10
   name: "Opportunity Reviewer"
-# Kept as a plain role after cost centres stopped pointing at it (their
-# reminders go to CostCentre#notification_email now): it is a real EUTC role and
+# Kept as a plain group after cost centres stopped pointing at it (their
+# reminders go to CostCentre#notification_email now): it is a real EUTC group and
 # the permissions tests reference it. Deliberately EMPTY of users.
 fringe_finance_admin:
   name: "Fringe Finance Admin"

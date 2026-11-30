@@ -220,32 +220,32 @@ class Admin::UserTest < ActiveSupport::TestCase
     assert_not @user.consented?
   end
 
-  test "add_role override" do
-    role = Role.find_by(name: :member)
+  test "join_group override" do
+    group = Group.find_by(name: :member)
 
-    assert_not @user.has_role?(role.name), "The user already has the role at the start, so the tests cannot be completed properly."
+    assert_not @user.in_group?(group.name), "The user already has the group at the start, so the tests cannot be completed properly."
 
-    @user.add_role(role)
-    assert @user.has_role?(:member), "User does not have the role that was added as class instance"
+    @user.join_group(group)
+    assert @user.in_group?(:member), "User does not have the group that was added as class instance"
   end
 
-  test "has_role override" do
-    role = Role.find_by(name: :member)
-    @user.add_role(role.name)
+  test "in_group override" do
+    group = Group.find_by(name: :member)
+    @user.join_group(group.name)
 
-    assert @user.has_role?(role.name), "Basemark check if the user has the member role failed"
+    assert @user.in_group?(group.name), "Basemark check if the user has the member group failed"
 
-    assert @user.has_role?(role), "The has_role? method override for the Role class does not work"
+    assert @user.in_group?(group), "The in_group? method override for the Group class does not work"
   end
 
-  test "remove_role override" do
-    role = Role.find_by(name: :member)
-    @user.add_role(role.name)
+  test "leave_group override" do
+    group = Group.find_by(name: :member)
+    @user.join_group(group.name)
 
-    assert @user.has_role?(role.name), "Basemark check if the user has the member role failed"
+    assert @user.in_group?(group.name), "Basemark check if the user has the member group failed"
 
-    @user.remove_role(role)
-    assert_not @user.has_role?(role.name), "The remove_role override for the Role class does not work."
+    @user.leave_group(group)
+    assert_not @user.in_group?(group.name), "The leave_group override for the Group class does not work."
   end
 
   test "email normalization" do
@@ -444,9 +444,9 @@ class Admin::UserTest < ActiveSupport::TestCase
     user3 = FactoryBot.create(:user, student_id: "s9999999")
 
     searcher = FactoryBot.create(:user)
-    role = Role.create!(name: "User Viewer")
-    searcher.add_role(role)
-    role.permissions << admin_permissions(:can_read_users)
+    group = Group.create!(name: "User Viewer")
+    searcher.join_group(group)
+    group.permissions << admin_permissions(:can_read_users)
     ability = Ability.new(searcher)
 
     ransackable_attrs = User.ransackable_attributes(ability)
@@ -493,20 +493,20 @@ class Admin::UserTest < ActiveSupport::TestCase
   end
 
   ##
-  # member? / committee? — the one spelling of the two facts every role check reads.
+  # member? / committee? — the one spelling of the two facts every group check reads.
   ##
 
-  test "member? is the member role only, not life member" do
+  test "member? is the member group only, not life member" do
     assert users(:member).member?
-    assert users(:committee).member?, "committee fixture also holds the member role"
+    assert users(:committee).member?, "committee fixture also holds the member group"
     assert_not users(:user).member?
 
     life_member = FactoryBot.create(:user)
-    life_member.add_role("life member")
+    life_member.join_group("life member")
     assert_not life_member.member?, "A life member is only a member for ticket discounts (pretix), nowhere else"
   end
 
-  test "admin? and committee? read their roles" do
+  test "admin? and committee? read their groups" do
     assert users(:admin).admin?
     assert_not users(:committee).admin?
     assert_not users(:member).admin?

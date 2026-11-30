@@ -1,7 +1,7 @@
 class UsersTableComponentPreview < Admin::ApplicationComponentPreview
   # A plain list of users, with the search box above it.
   def default
-    render UsersTableComponent.new(users: sample_users, url: "/admin/roles/1")
+    render UsersTableComponent.new(users: sample_users, url: "/admin/groups/1")
   end
 
   # A maintenance session, where the second column is attendance.
@@ -11,10 +11,10 @@ class UsersTableComponentPreview < Admin::ApplicationComponentPreview
                                    credit_counts: users.to_h { |user| [ user.id, 2 ] })
   end
 
-  # A role's membership list, where each row can be removed.
+  # A group's membership list, where each row can be removed.
   def with_remove_buttons
-    render UsersTableComponent.new(users: sample_users, url: "/admin/roles/1",
-                                   remove_url: ->(id) { "/admin/roles/1/remove_user/#{id}" })
+    render UsersTableComponent.new(users: sample_users, url: "/admin/groups/1",
+                                   remove_url: ->(id) { "/admin/groups/1/remove_user/#{id}" })
   end
 
   private
