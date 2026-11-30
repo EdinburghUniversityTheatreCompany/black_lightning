@@ -142,7 +142,8 @@ class User < ApplicationRecord
   has_many :admin_debt_notifications, class_name: "Admin::DebtNotification", dependent: :destroy
   has_many :maintenance_credits, class_name: "MaintenanceCredit", dependent: :restrict_with_error
 
-  has_and_belongs_to_many :groups
+  has_many :group_licences
+  has_many :groups, through: :group_licences
   def roles
     groups
   end
@@ -166,13 +167,21 @@ class User < ApplicationRecord
   scope :search_by_name, ->(q) { where("CONCAT(first_name, ' ', last_name) LIKE ?", "%#{q}%") }
 
   scope :in_group, ->(group) {
-    group = Group.resolve(group)
-    self.joins("INNER JOIN groups_users j ON j.user_id = users.id AND j.group_id = #{group.id}")
+      group = Group.resolve(group)
+      q = sanitize_sql_array [ "
+        INNER JOIN group_licences l ON l.user_id = users.id AND l.group_id = #{group.id}
+        AND l.status = 0 AND (l.expired_at >= ? OR l.expired_at IS NULL)
+      ", Date.current ]
+      joins(q)
   }
 
   scope :without_group, ->(group) {
-    group = Group.resolve(group)
-    self.joins("LEFT JOIN groups_users j ON j.user_id = users.id AND j.group_id = #{group.id}").where("j.group_id IS NULL")
+      group = Group.resolve(group)
+      q = sanitize_sql_array [ "
+        LEFT JOIN group_licences l ON l.user_id = users.id AND l.group_id = #{group.id}
+        AND l.status = 0 AND (l.expired_at >= ? OR l.expired_at IS NULL)
+      ", Date.current ]
+      joins(q).where("licence.id IS NULL")
   }
 
   scope :with_role, ->(group) { in_group(group) }
@@ -655,15 +664,20 @@ class User < ApplicationRecord
   end
 
   def join_group(group)
-    Group.resolve(group).users << self
+    group = Group.resolve(group)
+    GroupLicence.create!(group: group, user: self) unless in_group?(group)
   end
 
   def leave_group(group)
-    Group.resolve(group).users.delete(self)
+    group = Group.resolve(group)
+    group_licences.where(group: group).each do |licence|
+      licence.revoke
+    end
   end
 
   def in_group?(group)
-    Group.resolve(group).users.where(id: id).exists?
+    group = Group.resolve(group)
+    groups.where(id: group.id).exists?
   end
 
   # FIXME(soqb): For where I forgot to refactor correctly.

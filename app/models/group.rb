@@ -33,8 +33,11 @@ class Group < ApplicationRecord
 
   has_and_belongs_to_many :parents, class_name: "Group", join_table: :groups_parents, foreign_key: :group_id, association_foreign_key: :parent_id
   has_and_belongs_to_many :children, class_name: "Group", join_table: :groups_parents, foreign_key: :parent_id, association_foreign_key: :group_id
-  has_and_belongs_to_many :users
+
   has_and_belongs_to_many :permissions, class_name: "Admin::Permission"
+
+  has_many :licences, class_name: "GroupLicence"
+  has_many :users, -> { all }, through: :licences
 
   belongs_to :resource, polymorphic: true, optional: true
 
