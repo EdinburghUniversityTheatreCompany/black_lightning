@@ -21,6 +21,7 @@ require File.expand_path("../../config/environment", __FILE__)
 require "rails/test_help"
 require "etc"
 
+require_relative "support/capybara_issue_2865_workaround"
 require_relative "support/fake_http"
 require_relative "support/honeybadger_test_helpers"
 require_relative "support/import_cache_test_helpers"
