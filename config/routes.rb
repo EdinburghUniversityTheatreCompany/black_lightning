@@ -421,6 +421,17 @@ ChaosRails::Application.routes.draw do
 
     resources :reviews
 
+    resources :groups do
+      member do
+        get "permissions", to: "permissions#group_grid", as: "permissions"
+        post "permissions", to: "permissions#update_group_grid"
+        post "add_user", to: "groups#add_user"
+        delete "remove_user/:user_id", to: "groups#remove_user", as: "remove_user"
+        delete "purge", to: "groups#purge"
+        put "archive", to: "groups#archive"
+      end
+    end
+
     resources :roles do
       member do
         get "permissions", to: "permissions#role_grid", as: "permissions"

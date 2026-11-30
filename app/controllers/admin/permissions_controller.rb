@@ -6,7 +6,7 @@ class Admin::PermissionsController < AdminController
 
   authorize_resource
   before_action :set_models_and_roles
-  before_action :load_managed_role, only: %i[role_grid update_role_grid]
+  before_action :load_managed_role, only: %i[group_grid update_group_grid role_grid update_role_grid]
   ##
   # Shows a grid for selecting permissions for each role.
   ##
@@ -14,15 +14,23 @@ class Admin::PermissionsController < AdminController
     @title = "Permissions"
   end
 
+  def group_grid
+    @roles = [ @group ]
+    @title = "Permissions: #{@group.name}"
+  end
+
+  def update_group_grid
+    save_grid(@group)
+
+    redirect_to permissions_admin_group_url(@group)
+  end
+
   def role_grid
-    @roles = [ @role ]
-    @title = "Permissions: #{@role.name}"
+    redirect_to permissions_admin_group_url(@group)
   end
 
   def update_role_grid
-    save_grid(@role)
-
-    redirect_to permissions_admin_role_url(@role)
+    redirect_to permissions_admin_group_url(@group)
   end
 
   ##
@@ -37,10 +45,10 @@ class Admin::PermissionsController < AdminController
   private
 
   def load_managed_role
-    @role = Role.includes(:permissions).find(params[:id])
-    return unless Admin::Permission::EXCLUDED_ROLES.include?(@role.name)
+    @group = Group.includes(:permissions).find(params[:id])
+    return unless Admin::Permission::EXCLUDED_ROLES.include?(@group.name)
 
-    redirect_to admin_role_path(@role), alert: "Permissions for #{@role.name} are not managed here."
+    redirect_to admin_group_path(@group), alert: "Permissions for #{@group.name} are not managed here."
   end
 
   def save_grid(role)

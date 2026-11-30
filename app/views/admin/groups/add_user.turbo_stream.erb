@@ -1,4 +1,4 @@
-<%= turbo_stream.replace dom_id(@role, :users), partial: "admin/roles/users_table" %>
+<%= turbo_stream.replace dom_id(@group, :users), partial: "admin/groups/users_table" %>
 
 <% if flash[:success].present? %>
   <turbo-stream action="toast" type="success" message="<%= flash[:success].first %>"></turbo-stream>
