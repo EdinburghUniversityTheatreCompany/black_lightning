@@ -63,6 +63,12 @@ ENV MISE_DATA_DIR=/home/vscode/.local/share/mise
 ENV PATH=${MISE_DATA_DIR}/shims:${PATH}
 # Create the mise data and state dirs as vscode before the volume mounts, so a fresh volume is
 # owned by vscode and ~/.local stays writable (mise keeps its trusted configs in ~/.local/state).
+ENV MISE_ENV=development
+# Pre-create the mise data + state dirs as the vscode user *before* the volume mounts.
+# The compose `mise-data` volume mounts at MISE_DATA_DIR; creating its parents here
+# (owned by vscode) means (a) a fresh volume initialises with vscode ownership and
+# (b) mounting it does not leave ~/.local owned by root — which would block mise from
+# writing ~/.local/state/mise (its trusted-configs live there).
 RUN mkdir -p "${MISE_DATA_DIR}" /home/vscode/.local/state/mise && \
     echo 'eval "$(mise activate bash)"' >> /home/vscode/.bashrc
 

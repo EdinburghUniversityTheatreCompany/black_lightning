@@ -12,6 +12,7 @@ mise trust --yes
 # `mise install` also runs the corepack-enable postinstall hook (mise/config.toml), which makes the
 # pnpm pinned in package.json's `packageManager` available.
 mise install
+mise reshim -f
 
 echo "=== Installing git hooks (hk) ==="
 mise exec -- hk install
