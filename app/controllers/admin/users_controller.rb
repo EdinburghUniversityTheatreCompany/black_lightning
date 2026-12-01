@@ -3,9 +3,11 @@
 ##
 class Admin::UsersController < AdminController
   include GenericController
+  include Admin::GroupLicencesSearchIndex
 
   load_and_authorize_resource except: [ :autocomplete_list ]
   skip_load_resource only: [ :create ]
+  skip_authorize_resource only: [ :groups ]
 
   ##
   # Overrides load_index_resources
@@ -23,6 +25,16 @@ class Admin::UsersController < AdminController
     @header_badges = helpers.user_profile_labels_for(@user)
 
     super
+  end
+
+  def groups
+    authorize! :index, GroupLicence
+
+    @group_licences = ransack_licences(@user.group_licences)
+
+    @title = "Groups for #{@user.full_name}"
+
+    respond_to_search
   end
 
   ##
@@ -115,7 +127,7 @@ class Admin::UsersController < AdminController
     authorize! :create, User
 
     @user = User.new_user(activation_user_params)
-    @user.join_group(:member) if params[:user][:is_member] == "1"
+    @user.activate if params[:user][:is_member] == "1"
 
     if @user.save
       @user.send_welcome_email

@@ -1,0 +1,32 @@
+<% if add_user_style != nil %>
+    <%= render CardComponent.new(title: add_title, flush: true, html_class: "mb-0") do |c| %>
+        <%= helpers.simple_horizontal_form_for([:admin, @new_licence], url: admin_group_licences_url()) do |f| %>
+            <div data-search-form-mobile-target="body">
+                <div class="p-4">
+                    <% if add_user_style == :member_noperms %>
+                        You are not allowed to add members. Please ask the secretary to add new members.
+                    <% elsif add_user_style == :member %>
+                        Please add members from the membership activation page.
+                        <br>
+                    <% elsif add_user_style == :normal %>
+                        <%= f.error_notification %>
+                        <%= explicit_form_fields(f) %>
+                    <% end %>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t border-gray-200 bg-gray-50">
+                <% if add_user_style == :normal %>
+                    <%= submit_tag "Add User to Group", class: helpers.btn_classes(:secondary) %>
+                <% elsif add_user_style == :member %>
+                    <%= link_to 'Activate Membership', activate_admin_users_path, class: helpers.btn_classes(:primary) %>
+                <% end %>
+            </div>
+        <% end %>
+    <% end %>
+<% end %>
+
+<%= render SearchFormComponent.new(url: @url, q: @q, input_fields: search_fields, columns: 2) %>
+
+<div>
+    <div id="index-results"><%= render(@results_partial) %></div>
+</div>

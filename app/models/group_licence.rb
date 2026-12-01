@@ -22,20 +22,94 @@
 #  index_group_licences_on_user_id_and_group_id    (user_id,group_id)
 #
 class GroupLicence < ApplicationRecord
-    validates_comparison_of :started_at, less_than: :expired_at, allow_nil: true
+    validates :reason, length: { maximum: 255 }, allow_nil: true
+    validate :validate_expiry_date
+    validate :validate_unique
 
     belongs_to :group
     belongs_to :user
 
-    enum :status, [ :active, :revoked ], default: :active
+    before_create :ensure_started_at_set
 
-    scope :active, -> { where(status: :active) }
+    enum :status, [ :active, :revoked ], default: :active, instance_methods: false
+
+    scope :active, -> {
+        now = DateTime.current
+        q = "status = 0 AND (expired_at IS NULL OR expired_at > ?) AND (started_at IS NULL OR started_at <= ?)"
+        where([ q, now, now ])
+    }
+
+    scope :inactive, -> {
+        now = DateTime.current
+        q = "status = 1 OR (expired_at IS NOT NULL AND expired_at <= ?) OR (started_at IS NOT NULL AND started_at > ?)"
+        where([ q, now, now ])
+    }
+
+    def status
+        return :revoked if super == "revoked"
+
+        now = DateTime.current
+        return :expired unless expired_at.blank? || expired_at > now
+        return :future unless started_at.blank? || started_at <= now
+
+        :active
+    end
+
+    def active? = status == :active
+    def future? = status == :future
+    def expired? = status == :expired
+    def revoked? = status == :revoked
+
+    def unique?
+        # if not active or upcoming, then unique.
+        return true if expired? || revoked?
+
+        # check the association presence because used during license creation
+        return true if user.nil? || group.nil?
+
+        q = GroupLicence.active.where(user: user, group: group)
+        # likewise, gate id check if no id yet
+        logger.info q.to_a
+        q = q.where.not(id: id) if !new_record?
+        q.empty?
+    end
+
+    def self.ransackable_attributes(auth_object = nil)
+        return [] unless auth_object.can? :view_details, GroupLicence
+        %w[status show_inactive reason]
+    end
+
+    def self.ransackable_associations(auth_object = nil)
+        %w[group user]
+    end
 
     def revoke
-        update!(status: :revoked)
+        update(status: :revoked)
     end
 
     def restore
-        update!(status: :active)
+        update(status: :active)
+    end
+
+    def force_expire
+        update(started_at: nil, expired_at: 100.years.ago)
+    end
+
+    private
+
+    def validate_expiry_date
+        if started_at.present? && expired_at.present? && started_at > expired_at
+            errors.add(:expired_at, "expiry cannot be before start date")
+        end
+    end
+
+    def validate_unique
+        unless unique?
+            errors.add(:user_id, "group licences must be unique")
+        end
+    end
+
+    def ensure_started_at_set
+        self.started_at ||= DateTime.current
     end
 end

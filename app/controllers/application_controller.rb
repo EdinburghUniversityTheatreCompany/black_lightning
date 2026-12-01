@@ -100,7 +100,7 @@ class ApplicationController < ActionController::Base
   # The results list both the full index page and the live-search turbo_stream render.
   # Controllers sharing an index template (the event controllers) override it.
   def index_results_partial
-    "#{controller_path}/index_results"
+    "#{controller_path}/#{action_name}_results"
   end
 
   # Live search carries q[...] params and gets the fragment. A Turbo form-submission redirect

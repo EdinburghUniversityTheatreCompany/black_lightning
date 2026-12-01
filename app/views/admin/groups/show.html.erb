@@ -7,32 +7,6 @@
   <% fields = {} %>
 <% end %>
 
-<% if current_user.can?(:add_user, @group) %>
-  <% content_for :add_user do %>
-    <% if @group.name.downcase == 'member' %>
-      <% if can? :create, User %>
-        Please add members from the membership activation page.
-        <br>
-        <%= link_to 'Activate Membership', activate_admin_users_path, class: btn_classes(:primary) %>
-      <% else %>
-        You are not allowed to add members. Please ask the secretary to add new members.
-      <% end %>
-    <% else %>
-      <%= simple_horizontal_form_for(:add_user_details, url: add_user_admin_group_url(@group)) do |f| %>
-        <%= f.error_notification %>
-
-        <%= f.input :user_id, collection: User.order_by_last_name_first %>
-
-        <%= submit_tag "Add User to Group", class: btn_classes(:secondary) %>
-      <% end %>
-    <% end %>
-  <% end %>
-
-  <% fields[:add_user] = { type: 'content', header: 'Add User', content: yield(:add_user) } %>
-<% end %>
-
-<% fields[:users] = { type: 'content', header: "Users (#{@users.count})", content: render("users_table") } %>
-
 <% content_for :extra_show_actions do %>
   <% if can?(:manage, Admin::Permission) && !Admin::Permission::EXCLUDED_GROUPS.include?(@group.name) %>
     <%= link_to "Permissions", permissions_admin_group_path(@group), class: btn_classes(:secondary) %>
@@ -49,3 +23,5 @@
 <% end %>
 
 <%= render('shared/pages/show', object: @group, fields: fields) %>
+
+<%= render Admin::GroupLicencesIndexComponent.new(url: admin_group_url(@group), q: @q, results_partial: "show_results", implied: { group: @group }) %>

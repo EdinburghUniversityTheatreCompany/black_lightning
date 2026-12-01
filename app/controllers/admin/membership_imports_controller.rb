@@ -95,7 +95,7 @@ class Admin::MembershipImportsController < AdminController
 
   def activate(user)
     unless user.member?
-      user.join_group(:member)
+      user.activate
       user.send_welcome_email
     end
 

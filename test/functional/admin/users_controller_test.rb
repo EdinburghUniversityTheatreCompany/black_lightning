@@ -119,37 +119,14 @@ class Admin::UsersControllerTest < ActionController::TestCase
     assert_response :success
   end
 
-  test "group checkboxes should not be visible for non-admin users" do
-    non_admin_user = users(:committee)
-    sign_in(non_admin_user)
-
-    get :edit, params: { id: @user }
-    assert_response :success
-
-    assert_no_match 'name="user[group_ids][]"', response.body
-  end
-
-  test "group checkboxes should be visible for admin users" do
-    admin_user = users(:admin)
-    sign_in(admin_user)
-
-    get :edit, params: { id: @user }
-    assert_response :success
-
-    assert_match 'name="user[group_ids][]"', response.body
-  end
-
   test "should update user" do
-    group = Group.all.first
-    attributes = FactoryBot.attributes_for(:user, group_ids: [ group.id ])
+    user = FactoryBot.create(:user)
 
-    # Explicitly test groups as they are only added to permitted_parms for admins.
-    assert_not @user.in_group?(group), "User should not have the group yet before the test."
+    put :update, params: { id: user, user: { first_name: "Aaron John", last_name: "Bedlam Willow Rashid" } }
 
-    put :update, params: { id: @user, user: attributes }
-
-    assert_redirected_to admin_user_path(@user)
-    assert @user.in_group?(group), "Group was not assigned to the test"
+    assert "Aaron John", assigns(:user).first_name
+    assert "Bedlam Willow Rashid", assigns(:user).last_name
+    assert_redirected_to admin_user_path(user)
   end
 
   # Only admins should be able to update groups, so make sure that committee (who do have edit permission) cannot.

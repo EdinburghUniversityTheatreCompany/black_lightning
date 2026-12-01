@@ -34,7 +34,7 @@ class IndexTableComponent < ViewComponent::Base
     rest = fields.drop(1)
 
     cells = @include_link_to_item ? [ helpers.get_link(record, :show), *rest ] : rest
-    cells << helpers.get_link(record, :edit) if @include_edit_button && helpers.can?(:edit, record)
+    cells << (helpers.can?(:edit, record) ? helpers.get_link(record, :edit) : nil) if @include_edit_button
     cells
   end
 end

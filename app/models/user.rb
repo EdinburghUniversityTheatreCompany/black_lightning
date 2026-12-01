@@ -142,8 +142,8 @@ class User < ApplicationRecord
   has_many :admin_debt_notifications, class_name: "Admin::DebtNotification", dependent: :destroy
   has_many :maintenance_credits, class_name: "MaintenanceCredit", dependent: :restrict_with_error
 
-  has_many :group_licences
-  has_many :groups, through: :group_licences
+  has_many :group_licences, dependent: :destroy
+  has_many :groups, -> { merge(GroupLicence.active) }, through: :group_licences
   def roles
     groups
   end
@@ -168,20 +168,12 @@ class User < ApplicationRecord
 
   scope :in_group, ->(group) {
       group = Group.resolve(group)
-      q = sanitize_sql_array [ "
-        INNER JOIN group_licences l ON l.user_id = users.id AND l.group_id = #{group.id}
-        AND l.status = 0 AND (l.expired_at >= ? OR l.expired_at IS NULL)
-      ", Date.current ]
-      joins(q)
+      joins(:group_licences).where(group_licences: { group_id: group.id }).merge(GroupLicence.active)
   }
 
   scope :without_group, ->(group) {
       group = Group.resolve(group)
-      q = sanitize_sql_array [ "
-        LEFT JOIN group_licences l ON l.user_id = users.id AND l.group_id = #{group.id}
-        AND l.status = 0 AND (l.expired_at >= ? OR l.expired_at IS NULL)
-      ", Date.current ]
-      joins(q).where("licence.id IS NULL")
+      left_outer_joins(:group_licences).where(group_licences: { group_id: group.id }).merge(GroupLicence.active).where(group_licences: { id: nil })
   }
 
   scope :with_role, ->(group) { in_group(group) }
@@ -526,13 +518,18 @@ class User < ApplicationRecord
 
       transferred[:maintenance_credits] = source_user.maintenance_credits.update_all(user_id: id)
 
-      source_user.groups.each do |group|
+      source_user.group_licences.each do |licence|
         # Never absorb Admin. Stopping non-admins absorbing admins belongs in CanCanCan.
-        next if group.name == "Admin"
-        unless in_group?(group.name)
-          join_group(group.name)
-          transferred[:groups] << group.name
+        next if licence.group.name == "Admin"
+        if in_group?(licence.group)
+          # If the user is in the group already, we don't want a duplicate,
+          # so revoke the other.
+          next unless licence.revoke
+        else
+          transferred[:groups] << licence.group.name
         end
+
+        licence.update!(user_id: id)
       end
 
       if marketing_creatives_profile.nil? && source_user.marketing_creatives_profile.present?
@@ -663,11 +660,6 @@ class User < ApplicationRecord
     unscoped.where.not(column => [ nil, "" ]).group(column).having("COUNT(*) > 1").pluck(column)
   end
 
-  def join_group(group)
-    group = Group.resolve(group)
-    GroupLicence.create!(group: group, user: self) unless in_group?(group)
-  end
-
   def leave_group(group)
     group = Group.resolve(group)
     group_licences.where(group: group).each do |licence|
@@ -678,19 +670,6 @@ class User < ApplicationRecord
   def in_group?(group)
     group = Group.resolve(group)
     groups.where(id: group.id).exists?
-  end
-
-  # FIXME(soqb): For where I forgot to refactor correctly.
-  def add_role(group)
-    join_group(group)
-  end
-
-  def remove_role(group)
-    leave_group(group)
-  end
-
-  def has_role?(group)
-    in_group?(group)
   end
 
   # Facts read from the group, NOT permissions: they drive mailing lists, the membership report and
@@ -711,7 +690,8 @@ class User < ApplicationRecord
   end
 
   def activate
-    join_group :member
+    group = Group.resolve(:member)
+    GroupLicence.create!(group: group, user: self) unless in_group?(group)
   end
 
   # If you change this, you must also update the scope.

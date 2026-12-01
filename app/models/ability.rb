@@ -181,18 +181,23 @@ class Ability
 
     can :debt_overview, Event if can?(:create, Admin::MaintenanceDebt) || can?(:create, Admin::StaffingDebt)
 
-    # Explicitly exclude add_user and remove_user from :manage on Group
-    # This prevents users with "can :manage, Group" from automatically being able to add/remove users
-    cannot [ :add_user, :remove_user ], Group
-
     # All users with group X control the groups which have X as a parent.
     child_groups_this_user_can_manage = Group.joins(:parents).where(parents_groups: { id: user.groups }).pluck(:id)
 
-    can [ :read, :update, :add_user, :remove_user ], Group, id: child_groups_this_user_can_manage
+    if child_groups_this_user_can_manage.any?
+      # NB: :add_user is a dummy permission for filtering suggestions.
+      can [ :read, :update, :add_user ], Group, id: child_groups_this_user_can_manage
+      can [ :create, :show, :view_details, :update, :revoke, :restore ], GroupLicence, group: { id: child_groups_this_user_can_manage }
+
+      can :index, GroupLicence
+    end
+
+    cannot [ :revoke, :restore ], GroupLicence, expired_at: ..DateTime.current
 
     # All logged-in users can view trained groups (e.g. DM Trained, Bar Trained).
-    can [ :read ], Group, id: Group.trained.pluck(:id)
-
+    trained_groups = Group.trained.pluck(:id)
+    can [ :read ], Group, id: trained_groups
+    can [ :show ], GroupLicence, group: { id: trained_groups }
 
     if can?(:access, :backend)
       can :show, Admin::EditableBlock

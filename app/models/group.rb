@@ -36,8 +36,8 @@ class Group < ApplicationRecord
 
   has_and_belongs_to_many :permissions, class_name: "Admin::Permission"
 
-  has_many :licences, class_name: "GroupLicence"
-  has_many :users, -> { all }, through: :licences
+  has_many :licences, class_name: "GroupLicence", dependent: :destroy
+  has_many :users, -> { merge(GroupLicence.active) }, through: :licences
 
   belongs_to :resource, polymorphic: true, optional: true
 

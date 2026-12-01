@@ -66,6 +66,7 @@ class Admin::PermissionsController < AdminController
     @actions = ACTIONS
     @miscellaneous_permission_subject_classes = {
       "Admin::StaffingJob" => { "sign_up_for" => "Sign Up For Staffing" },
+      "GroupLicence" => { "view_details" => "See Group Licence Details" },
       "MarketingCreative::Profile" => { "approve" => "Approve or Reject Marketing Creative Profiles" },
       "backend" => { "access" => "Access Backend" },
       "committee" => { "access" => "Access the committee resources page" },
