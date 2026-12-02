@@ -17,15 +17,16 @@ class Ability
   include CanCan::Ability
 
   def set_permissions_based_on_grid(user)
-    permissions = user.groups.includes(:permissions).flat_map(&:permissions).uniq
-    permissions.each do |permission|
+    permissions = user.groups.includes(:permissions).where.not(permissions: nil).pluck(permissions: [ :subject_class, :action ]).uniq
+    permissions.each do |pair|
+      subject_class, action = pair
       # Some permissions are not associated with a class, but just with a symbol, such as :backend.
       begin
-        subject_class = permission.subject_class.constantize
+        subject_class = subject_class.constantize
       rescue NameError
-        subject_class = permission.subject_class.to_sym
+        subject_class = subject_class.to_sym
       ensure
-        action = permission.action.to_sym
+        action = action.to_sym
         can action, subject_class
 
         # This line is ugly, but I cannot think of another way apart from putting CategoryInfo's in the grid as well, which would be confusing.
@@ -182,7 +183,7 @@ class Ability
     can :debt_overview, Event if can?(:create, Admin::MaintenanceDebt) || can?(:create, Admin::StaffingDebt)
 
     # All users with group X control the groups which have X as a parent.
-    child_groups_this_user_can_manage = Group.joins(:parents).where(parents_groups: { id: user.groups }).pluck(:id)
+    child_groups_this_user_can_manage = Group.joins(:groups_parents).where(groups_parents: { parent_id: user.groups }).pluck(:id)
 
     if child_groups_this_user_can_manage.any?
       # NB: :add_user is a dummy permission for filtering suggestions.

@@ -12,6 +12,7 @@ module Admin::GroupLicencesSearchIndex
     end
 
     def filter_licences_query(result, paginate: false)
+        result = result.includes(:user, :group)
         result = result.accessible_by(current_ability, :show)
         result = result.active unless show_inactive
         result = result.accessible_by(current_ability, :view_details) if params_has_details
