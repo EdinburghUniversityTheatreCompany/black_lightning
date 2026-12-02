@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_132440) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -476,6 +476,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_132440) do
     t.index ["status"], name: "index_fault_reports_on_status"
   end
 
+  create_table "group_licences", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "group_id"
+    t.integer "user_id"
+    t.integer "status", limit: 1, default: 0, null: false
+    t.datetime "created_at", default: -> { "(now())" }, null: false
+    t.datetime "started_at"
+    t.datetime "expired_at"
+    t.text "reason", size: :tiny
+    t.index ["created_at"], name: "index_group_licences_on_created_at"
+    t.index ["group_id", "status", "expired_at", "started_at", "user_id"], name: "index_group_licences_on_active_users_for_group"
+    t.index ["group_id"], name: "index_group_licences_on_group_id"
+    t.index ["status", "expired_at", "started_at"], name: "index_group_licences_on_active"
+    t.index ["user_id", "group_id"], name: "index_group_licences_on_user_id_and_group_id"
+    t.index ["user_id", "status", "expired_at", "started_at", "group_id"], name: "index_group_licences_on_active_groups_for_user"
+  end
+
   create_table "groups", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.string "name"
@@ -492,13 +508,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_132440) do
     t.integer "group_id", null: false
     t.index ["group_id"], name: "fk_rails_b8a5e5be6a"
     t.index ["parent_id"], name: "fk_rails_4fa933eab8"
-  end
-
-  create_table "groups_users", id: false, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "group_id"
-    t.integer "user_id"
-    t.index ["group_id"], name: "index_groups_users_on_group_id"
-    t.index ["user_id", "group_id"], name: "index_groups_users_on_user_id_and_group_id"
   end
 
   create_table "maintenance_credits", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

@@ -7,11 +7,11 @@ class LabelHelperTeamMemberTest < ActionView::TestCase
     @team_member = FactoryBot.create(:team_member)
   end
 
-  test "a trained role shows as a label" do
-    [ "DM Trained", "Bar Trained", "Tool Trained", "First Aid Trained" ].each do |role|
-      assert_not_includes label_texts, role
-      @team_member.user.add_role(role)
-      assert_includes label_texts, role
+  test "a trained group shows as a label" do
+    [ "DM Trained", "Bar Trained", "Tool Trained", "First Aid Trained" ].each do |group|
+      assert_not_includes label_texts, group
+      @team_member.user.join_group(group)
+      assert_includes label_texts, group
     end
   end
 
@@ -25,8 +25,8 @@ class LabelHelperTeamMemberTest < ActionView::TestCase
   test "Life Members should not show a membership label" do
     @team_member.teamwork.update(start_date: Date.current, end_date: Date.current + 1.days)
 
-    @team_member.user.remove_role("Member")
-    @team_member.user.add_role("Life Member")
+    @team_member.user.leave_group("Member")
+    @team_member.user.join_group("Life Member")
 
     assert_not_includes label_texts, "Life Member"
     assert_not_includes label_texts, "Member"
@@ -35,22 +35,22 @@ class LabelHelperTeamMemberTest < ActionView::TestCase
   test "Show in this academic year should warn for non-member" do
     @team_member.teamwork.update(start_date: Date.current, end_date: Date.current + 1.days)
 
-    @team_member.user.remove_role("Member")
+    @team_member.user.leave_group("Member")
     assert_includes label_texts, "Non-Member"
   end
 
   test "shows in previous academic years should not warn for non-members" do
     @team_member.teamwork.update(start_date: 1.year.ago - 5.days, end_date: 1.year.ago - 4.days)
 
-    @team_member.user.remove_role("Member")
+    @team_member.user.leave_group("Member")
     assert_not_includes label_texts, "Non-Member"
   end
 
   test "Show in this academic year should warn for non-member life members" do
     @team_member.teamwork.update(start_date: Date.current, end_date: Date.current + 1.days)
 
-    @team_member.user.remove_role("Member")
-    @team_member.user.add_role("Life Member")
+    @team_member.user.leave_group("Member")
+    @team_member.user.join_group("Life Member")
 
     assert_includes label_texts, "Non-EUTC Member"
   end
@@ -58,7 +58,7 @@ class LabelHelperTeamMemberTest < ActionView::TestCase
   test "shows in previous academic years should not warn for non-members life members" do
     @team_member.teamwork.update(start_date: 1.year.ago - 5.days, end_date: 1.year.ago - 4.days)
 
-    @team_member.user.remove_role("Member")
+    @team_member.user.leave_group("Member")
     assert_not_includes label_texts, "Non-EUTC Member"
   end
 
@@ -105,13 +105,13 @@ class LabelHelperTeamMemberTest < ActionView::TestCase
     user = @team_member.user
     assert_equal [ "Member" ], profile_texts(user)
 
-    user.add_role("Life Member")
+    user.join_group("Life Member")
     assert_equal [ "Life Member", "EUTC Member" ], profile_texts(user)
 
-    user.remove_role("Member")
+    user.leave_group("Member")
     assert_equal [ "Life Member", "Non-EUTC Member" ], profile_texts(user)
 
-    user.remove_role("Life Member")
+    user.leave_group("Life Member")
     assert_equal [ "Non-Member" ], profile_texts(user)
   end
 

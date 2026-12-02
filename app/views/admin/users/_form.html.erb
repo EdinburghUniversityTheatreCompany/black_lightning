@@ -18,10 +18,6 @@
     <%= f.input :password, hint: password_hint %>
     <%= f.input :password_confirmation %>
 
-    <% if current_user.admin? %>
-      <%= f.association :groups, as: :check_boxes %>
-    <% end %>
-
     <h3>Public Profile</h3>
     <%= render MdEditorComponent.new(f: f, field: :bio, rows: 12 ) %>
     <%= render 'shared/form/file_field', f: f, field_name: :avatar, hint: 'Try to keep the image as square as possible.' %>

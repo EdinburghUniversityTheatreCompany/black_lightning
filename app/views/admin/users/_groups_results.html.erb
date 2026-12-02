@@ -1,0 +1,1 @@
+<%= render Admin::GroupLicencesIndexResultsComponent.new(licences: @group_licences, show_inactive: params[:show_inactive] == "1", q: @q, implied: { user: @user }) %>

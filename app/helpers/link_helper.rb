@@ -170,7 +170,7 @@ module LinkHelper
     case action
     when :show     then nil
     when :new      then :primary
-    when :destroy, :reject, :mark_unsuccessful then :danger
+    when :destroy, :reject, :mark_unsuccessful, :revoke then :danger
     when :approve, :mark_successful then :success
     else :secondary
     end
@@ -182,7 +182,7 @@ module LinkHelper
       :get
     when :destroy
       :delete
-    when :approve, :reject, :withdraw, :unwithdraw, :mark_successful, :mark_unsuccessful, :revert_status
+    when :approve, :reject, :withdraw, :unwithdraw, :mark_successful, :mark_unsuccessful, :revert_status, :revoke, :restore
       :put
     else
       raise(ArgumentError, "There is no default HTTP method for the specified action #{action}")

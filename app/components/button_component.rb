@@ -19,6 +19,7 @@ module ButtonComponent
   }.freeze
 
   def self.classes_for(variant: :secondary, size: :md)
+    return "" if variant == :none
     [
       BASE_CLASSES,
       VARIANT_CLASSES.fetch(variant, VARIANT_CLASSES[:secondary]),

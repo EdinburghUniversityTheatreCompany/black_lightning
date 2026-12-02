@@ -1,5 +1,0 @@
-<%# locals: () %>
-<div id="<%= dom_id(@group, :users) %>">
-  <%= render(UsersTableComponent.new(users: @users, url: admin_group_url(@group), q: @q,
-    remove_url: (->(user_id) { remove_user_admin_group_path(@group, user_id) } if current_user.can?(:remove_user, @group)))) %>
-</div>

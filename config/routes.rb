@@ -389,6 +389,7 @@ ChaosRails::Application.routes.draw do
       member do
         post "reset_password"
         get "merge"
+        get "groups"
         post "absorb"
       end
 
@@ -425,10 +426,15 @@ ChaosRails::Application.routes.draw do
       member do
         get "permissions", to: "permissions#group_grid", as: "permissions"
         post "permissions", to: "permissions#update_group_grid"
-        post "add_user", to: "groups#add_user"
-        delete "remove_user/:user_id", to: "groups#remove_user", as: "remove_user"
         delete "purge", to: "groups#purge"
         put "archive", to: "groups#archive"
+      end
+    end
+
+    resources :group_licences, only: [ :index, :edit, :update, :create ] do
+      member do
+        put "revoke", to: "group_licences#revoke"
+        put "restore", to: "group_licences#restore"
       end
     end
 

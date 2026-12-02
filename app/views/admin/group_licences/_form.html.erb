@@ -1,0 +1,15 @@
+<%# locals: () %>
+
+<% url = admin_group_licence_url(@licence, referrer: @referrer) %>
+<div data-turbo="false">
+<%= simple_horizontal_form_for [:admin, @licence], url: url do |f| %>
+    <%= render('shared/pages/form', f: f) do %>
+
+        <%= f.association :group, required: true, readonly: true, disabled: true %>
+        <%= f.association :user, required: true, readonly: true, disabled: true, hint: "The group and user for a licence are fixed on creation. Consider revoking this licence and creating a new one." %>
+        <%= f.input :started_at, class: "form-control", label: "Started At" %>
+        <%= f.input :expired_at, class: "form-control", label: "Expired At" %>
+        <%= f.input :reason %>
+    <% end %>
+<% end %>
+</div>
