@@ -12,13 +12,15 @@
     <%= link_to "Permissions", permissions_admin_group_path(@group), class: btn_classes(:secondary) %>
   <% end %>
 
-  <%= get_link @group, :archive, link_text: 'Archive Group', http_method: :put, variant: :secondary,
+  <%= get_link @group, :archive, link_text: 'Archive Group', http_method: :put, variant: :warning,
       confirm: "Archiving #{@group.name}", detail: "This will create a new group labelled with the current academic year ('#{@group.name} #{academic_year_shorthand}') and will move all users to it, while leaving all permissions on this group." %>
 
   <%# Only show the purge button if this group can be purged. %>
   <% if !Group::NON_PURGEABLE_NAMES.include?(@group.name.downcase.strip) %>
-    <%= get_link @group, :purge, link_text: 'Remove All Users From Group', http_method: :delete, variant: :danger,
-      confirm: "Removing users from #{@group.name}", detail: "Are you sure you want to remove all users from the Group '#{@group.name}'?" %>
+    <%= get_link @group, :purge_revoke, link_text: 'Mass Revoke', http_method: :delete, variant: :danger,
+      confirm: "Revoking all licences for #{@group.name}", detail: "Are you sure you want to revoke all licences for the group '#{@group.name}'?" %>
+    <%= get_link @group, :purge_expire, link_text: 'Force Expire', http_method: :delete, variant: :danger,
+      confirm: "Expiring all licences for #{@group.name}", detail: "Are you sure you want to force-expire all licences for the group '#{@group.name}'?" %>
   <% end %>
 <% end %>
 

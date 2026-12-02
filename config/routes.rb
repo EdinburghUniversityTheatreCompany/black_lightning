@@ -426,7 +426,8 @@ ChaosRails::Application.routes.draw do
       member do
         get "permissions", to: "permissions#group_grid", as: "permissions"
         post "permissions", to: "permissions#update_group_grid"
-        delete "purge", to: "groups#purge"
+        delete "purge_revoke", to: "groups#purge_revoke"
+        delete "purge_expire", to: "groups#purge_expire"
         put "archive", to: "groups#archive"
       end
     end
