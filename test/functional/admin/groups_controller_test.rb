@@ -152,7 +152,7 @@ class Admin::GroupsControllerTest < ActionController::TestCase
     assert_redirected_to admin_groups_path
   end
 
-  test "purge should remove all users but keep the group" do
+  test "purge_revoke should remove all users but keep the group" do
     group = groups(:committee)
 
     user = FactoryBot.create(:user)
@@ -161,25 +161,25 @@ class Admin::GroupsControllerTest < ActionController::TestCase
 
     assert User.in_group(group).any?
 
-    delete :purge, params: { id: group }
+    delete :purge_revoke, params: { id: group }
 
     assert_empty User.in_group(group)
     assert group.persisted?
 
     assert_redirected_to admin_group_url(group)
 
-    assert_match "All users have been removed from the group", flash[:success].first
+    assert_match "All licences have been revoked for the group", flash[:success].first
   end
 
-  test "cannot purge members" do
+  test "cannot purge_revoke members" do
     assert User.in_group(@group).any?
 
-    delete :purge, params: { id: @group }
+    delete :purge_revoke, params: { id: @group }
 
     assert User.in_group(@group).any?
 
     assert_redirected_to admin_group_url(@group)
-    assert_match "Something went wrong removing all users from", flash[:error].first
+    assert_match "Something went wrong revoking all licences for the group", flash[:error].first
   end
 
   test "archive" do
@@ -200,7 +200,7 @@ class Admin::GroupsControllerTest < ActionController::TestCase
 
     assert_redirected_to admin_group_url(@group)
 
-    assert_match "Archived all users with the group", flash[:success].first
+    assert_match "Archived the group", flash[:success].first
   end
 
   test "should not destroy hardcoded group" do

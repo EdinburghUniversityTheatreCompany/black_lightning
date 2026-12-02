@@ -72,12 +72,20 @@ class Group < ApplicationRecord
   end
 
   # Removes all users from the group.
-  def purge
+  def purge(method)
     # You cannot purge certain group.
     return false if NON_PURGEABLE_NAMES.include?(name.downcase.strip)
 
-    users.clear
+    if method == :revoke
+      licences.active.update_all(status: :revoked)
+    elsif method == :expire
+      now = DateTime.current
+      licences.active.where(expired_at: [ nil, now.. ]).update_all(expired_at: now)
+    else
+      raise ArgumentError, "expected :revoke or :expire"
+    end
   end
+
   # Moves all users on this group to a new group with the academic year shorthand as a suffix.
   # This new group has no permissions, and the existing group keeps all permissions.
   def archive(suffix)
@@ -93,10 +101,7 @@ class Group < ApplicationRecord
     ActiveRecord::Base.transaction do
       # Create or find the archival group and move all users over.
       group = Group.find_or_create_by(name: "#{name} #{suffix}")
-      group.users << self.users
-
-      # Then clear them from this group.
-      self.users.clear
+      self.licences.update_all(group_id: group.id)
     end
 
     sync_pretix_memberships(archived_user_ids)

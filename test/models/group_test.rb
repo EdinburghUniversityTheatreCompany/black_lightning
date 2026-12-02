@@ -20,18 +20,33 @@ class GroupTest < ActionView::TestCase
     count_pre_purge = group.users.count
 
     assert count_pre_purge > 0, "Members group does not have any users in the test. Attach some."
-    assert_not group.purge
+    assert_not group.purge :revoke
+
+    assert_equal count_pre_purge, group.reload.users.count, "The amount of users changed in the purge, even though members should not be purged.."
+
+    assert_not group.purge :expire
 
     assert_equal count_pre_purge, group.reload.users.count, "The amount of users changed in the purge, even though members should not be purged.."
   end
 
-  test "purge other group" do
+  test "purge_revoke other group" do
     group = groups(:committee)
 
     count_pre_purge = group.users.count
 
     assert count_pre_purge > 0, "Committee group does not have any users in the test. Attach some."
-    assert group.purge
+    assert group.purge :revoke
+
+    assert_equal 0, group.reload.users.count, "There are still some users attached."
+  end
+
+  test "purge_expire other group" do
+    group = groups(:committee)
+
+    count_pre_purge = group.users.count
+
+    assert count_pre_purge > 0, "Committee group does not have any users in the test. Attach some."
+    assert group.purge :expire
 
     assert_equal 0, group.reload.users.count, "There are still some users attached."
   end

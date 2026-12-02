@@ -12,12 +12,21 @@ class Admin::GroupsController < AdminController
     respond_to_search
   end
 
-  # Purge removes all users currently on the group from the group, while leaving the group and permissions intact.
-  def purge
-    if @group.purge
-      helpers.append_to_flash(:success, "All users have been removed from the group '#{@group.name}'")
+  def purge_revoke
+    if @group.purge :revoke
+      helpers.append_to_flash(:success, "All licences have been revoked for the group '#{@group.name}'")
     else
-      helpers.append_to_flash(:error, "Something went wrong removing all users from '#{@group.name}'")
+      helpers.append_to_flash(:error, "Something went wrong revoking all licences for the group '#{@group.name}'")
+    end
+
+    redirect_to admin_group_url(@group)
+  end
+
+  def purge_expire
+    if @group.purge :expire
+      helpers.append_to_flash(:success, "All licences have been expired for the group '#{@group.name}'")
+    else
+      helpers.append_to_flash(:error, "Something went wrong expiring all licences for the group '#{@group.name}'")
     end
 
     redirect_to admin_group_url(@group)
@@ -27,9 +36,9 @@ class Admin::GroupsController < AdminController
   # For example 'Members' -> 'Members 23/24'. The new group has no permissions, and the old group keeps all permissions.
   def archive
     if @group.archive(helpers.academic_year_shorthand)
-      helpers.append_to_flash(:success, "Archived all users with the group '#{@group.name}'")
+      helpers.append_to_flash(:success, "Archived the group '#{@group.name}'")
     else
-      helpers.append_to_flash(:error, "Something went wrong archiving all users with the group '#{@group.name}'")
+      helpers.append_to_flash(:error, "Something went wrong archiving the group '#{@group.name}'")
     end
 
     redirect_to admin_group_url(@group)
