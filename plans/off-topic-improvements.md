@@ -409,9 +409,8 @@ gallery back. Both work. Unifying them means picking one upload model.
 `admin/duplicates/index.html.erb` ids every row `pair-<a>-<b>` in every section, and the merge and
 "not a duplicate" streams remove that id. A pair listed in two sections renders the id twice,
 `turbo_stream.remove` takes only the first, and the second row stays offering an action on a
-resolved pair. herb-lint 0.11.0's `html-no-duplicate-ids` flags it, which is why `hk.pkl` and
-CI pin 0.10.4. Fix: remove by a class or data attribute, or remove every section's row. Then
-unpin herb-lint.
+resolved pair. herb-lint 0.11.0's `html-no-duplicate-ids` flagged it (0.11.2 no longer does).
+Fix: remove by a class or data attribute, or remove every section's row.
 
 ### `bootstrap_compat.css` silently redefines Tailwind's `py-3` (and friends) on both sites
 

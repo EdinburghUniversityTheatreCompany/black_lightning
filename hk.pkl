@@ -20,8 +20,8 @@ local linters = new Mapping<String, Step> {
     // --- ERB linting (herb) -----------------------------------------------------
     // `analyze` is pure libherb (parse errors, no network); `lint` runs @herb-tools/linter through
     // npx (needs `node`, see mise/config.toml) and reads `.herb.yml`. The version is pinned here and
-    // in ci.yml, so bump both together: `bundle exec herb lint` runs an unpinned npx, and 0.11.0's
-    // new html-no-duplicate-ids findings turned CI red on 2026-09-25.
+    // in ci.yml, so bump both together (and `version:` in .herb.yml): `bundle exec herb lint` runs an
+    // unpinned npx, so a new herb release would otherwise turn CI red on its own.
     // herb-analyze is advisory (`|| true`) only because shared/mail/_header and _footer are
     // intentional HTML-email fragments no per-file parser can validate, and `herb analyze` has no
     // exclude flag (.herb.yml excludes them from herb-lint, whose `parser-no-errors` rule gates the rest).
@@ -31,8 +31,8 @@ local linters = new Mapping<String, Step> {
     }
     ["herb-lint"] {
         glob = "**/*.erb"
-        check = "npx --yes @herb-tools/linter@0.10.4 app/"
-        fix = "npx --yes @herb-tools/linter@0.10.4 app/ --fix"
+        check = "npx --yes @herb-tools/linter@0.11.2 app/"
+        fix = "npx --yes @herb-tools/linter@0.11.2 app/ --fix"
     }
     // --- Schema annotations (annotaterb, auto-regenerate) -----------------------
     // Custom step: regenerate the `# == Schema Information` blocks on models when a model or
