@@ -3,7 +3,7 @@
 # line with `herb lint --upgrade` after bumping the herb gem.
 # Configuration: https://herb-tools.dev/configuration
 
-version: 0.10.1
+version: 0.11.2
 
 # # Framework / template engine (defaults: ruby / erubi)
 # framework: ruby
@@ -34,6 +34,24 @@ linter:
     # link_to(...)`) and rendered later by the shared show/index framework. Every flag was an
     # assignment, not swallowed output, and `<%=` would emit the assignment's value.
     actionview-no-silent-helper:
+      enabled: false
+    # Rules new in herb 0.11 that the codebase does not pass yet (`herb lint --upgrade`, 2026-12-02,
+    # 64 offenses). Each stays off until its offenses are fixed.
+    erb-closing-tag-indent:
+      enabled: false
+    erb-no-trailing-comment:
+      enabled: false
+    erb-no-unused-block-argument:
+      enabled: false
+    erb-no-unused-local-variable:
+      enabled: false
+    html-no-space-in-tag:
+      enabled: false
+    ujs-no-remote-attribute:
+      enabled: false
+    ujs-prefer-turbo-method:
+      enabled: false
+    ujs-prefer-turbo-submits-with:
       enabled: false
 
 # Lets the Herb language server format ERB on save. CI does not format; `lint-on-edit` applies

@@ -63,7 +63,7 @@ jobs:
       - name: Lint ERB templates (herb)
         # Pinned to the version hk.pkl runs; bump both together. `bundle exec herb lint` runs an
         # unpinned npx, so a new release can fail a commit that touched no ERB.
-        run: npx --yes @herb-tools/linter@0.10.4 app/ --github
+        run: npx --yes @herb-tools/linter@0.11.2 app/ --github
 
       - name: Executable bits on shipped scripts
         run: bash scripts/check_repo_rules.sh exec-bits
