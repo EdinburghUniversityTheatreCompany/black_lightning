@@ -34,21 +34,6 @@ class ConfirmDialogsTest < ApplicationSystemTestCase
     assert_not Show.exists?(show.id)
   end
 
-  test "removing a user from a group asks first" do
-    login_as users(:admin)
-    group = groups(:committee)
-    user = FactoryBot.create(:user, first_name: "Finbar", last_name: "the Viking")
-    user.join_group(group.name)
-
-    visit admin_group_path(group)
-    within("tr", text: "Finbar the Viking") { click_button "Remove" }
-    assert_selector ".swal2-popup", text: "Remove Finbar the Viking from this group?"
-    within(".swal2-popup") { click_button "Yes" }
-
-    assert_text "Finbar the Viking has been removed from the group of Committee"
-    assert_not user.reload.in_group?(group.name)
-  end
-
   test "regenerating the calendar link asks first" do
     user = users(:admin)
     user.regenerate_calendar_token

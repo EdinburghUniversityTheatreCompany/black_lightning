@@ -24,11 +24,11 @@ class Admin::GroupLicencesIndexComponent < ViewComponent::Base
 
     def explicit_form_fields(f)
         s = ""
-        s << user_form_field(f)
-        s << group_form_field(f)
-        s << f.input(:expired_at, class: "form-control", label: "Expired At")
-        s << f.input(:started_at, class: "form-control", label: "Started At", hint: "Defaults to the current time if left unset.")
-        s << f.input(:reason, as: :string)
+        s += user_form_field(f)
+        s += group_form_field(f)
+        s += f.input(:expired_at, class: "form-control", label: "Expired At")
+        s += f.input(:started_at, class: "form-control", label: "Started At", hint: "Defaults to the current time if left unset.")
+        s += f.input(:reason, as: :string)
         s.html_safe
     end
 
