@@ -1,6 +1,7 @@
 class Public::BasicInfoComponent < ViewComponent::Base
-  def initialize(header:, image:, details: [], tagline: nil, admin_site: false)
+  def initialize(header:, image:, footer: nil, details: [], tagline: nil, admin_site: false)
     @header = header
+    @footer = footer
     @image = image
     @details = details
     @tagline = tagline

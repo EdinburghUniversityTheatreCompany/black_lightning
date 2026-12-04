@@ -5,10 +5,6 @@
     <%= render CardComponent.new(title: "Description", html_class: "mb-0") do %>
       <%= render_markdown event.publicity_text %>
 
-      <% if event.pretix_shown %>
-        <%= render 'shared/pretix_widget', event: event %>
-      <% end %>
-
       <% if event.content_warnings.present? %>
         <div class="mt-4">
           <%= render CollapsibleSectionComponent.new(title: 'Content Warnings', html_class: "mb-4") do %>
