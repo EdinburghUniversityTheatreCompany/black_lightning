@@ -160,8 +160,7 @@ module Admin
         assert_response :not_found
       end
 
-      # Production: Wasabi cut a stored thumbnail's body short. ActiveStorage answers that
-      # itself, so the render-failure fallback must not answer a second time (DoubleRenderError).
+      # Wasabi cut a stored thumbnail short in production (2026-12-02).
       test "a thumbnail that cannot be read from storage answers once, with the storage error" do
         expense = create_reimbursements_expense(person: @submitter_person, budget: @budget, receipt: false)
         expense.receipt_files.attach(

@@ -324,11 +324,11 @@ run `mise install && hk install` once.
   `PaymentDetails`' `iban`/`bic`, `EusaActual`'s `source_month`, `Budget`'s
   `area_before_rollback`/`name_before_area_rename`, and Paperclip's `*_file_name`/`_content_type`/
   `_file_size`/`_updated_at` on seven older tables.
-- **A table rename breaks the outgoing container the same way**: `RenameRolesToGroups` gave
-  every admin page a 500 ("Table '…roles' doesn't exist") while the new container booted
-  (2026-12-02, 03:46 UTC). Ship a rename alongside a `CREATE VIEW old_name AS SELECT * FROM
-  new_name` (MySQL lets the old code read and write through a simple view), and drop the view
-  one release later.
+- **A table or column rename breaks the outgoing container the same way**: `RenameRolesToGroups`
+  gave every admin page a 500 ("Table '…roles' doesn't exist") while the new container booted
+  (2026-12-02, 03:46 UTC). A view under the old name is no bridge: Rails reads primary keys from
+  indexes, which a view lacks, and renamed columns still vanish. Deploy code that copes with both
+  names first, or accept the error window and deploy when nobody is on the site.
 - **A data migration that writes through a live model breaks on a later re-migrate** once that
   model validates a column newer than the migration. Write SQL, or guard the validation with
   `has_attribute?`.
