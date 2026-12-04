@@ -15,7 +15,9 @@ module PretixHelper
     pretix_shop_url("#{event.pretix_slug}/")
   end
 
-  def pretix_widget_stylesheet_url
-    pretix_shop_url("widget/v1.css")
+  def pretix_ticket_link(event, size = :sm, **options)
+    return nil if event.blank? || !event.pretix_shown?
+    classes = ButtonComponent.classes_for(variant: :success, size: size)
+    link_to "Buy Tickets", pretix_event_url(event), class: classes, target: "_blank", rel: "noopener", **options
   end
 end

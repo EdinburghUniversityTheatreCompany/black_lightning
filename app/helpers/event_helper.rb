@@ -16,7 +16,7 @@ module EventHelper
       image: event.fetch_image,
       url: url,
       # nil when pretix is not shown; present? in the carousel handles both nil and missing key
-      pretix_slug: event.pretix_shown? ? event.pretix_slug : nil
+      pretix_ticket_link: event.pretix_shown? ? pretix_ticket_link(event, :sm).html_safe : nil
     }
   end
 

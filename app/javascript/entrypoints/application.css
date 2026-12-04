@@ -85,66 +85,6 @@ footer a,
   z-index: 2;
 }
 
-/* Pretix ticketing modal */
-dialog.pretix-modal {
-  width: 100%;
-  max-width: min(640px, 95vw);
-  max-height: 90dvh;
-  padding: 0;
-  border: none;
-  border-radius: 0.5rem;
-  margin: auto;
-  overflow: hidden;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-}
-
-/* Scoped to [open] so it cannot beat the UA's dialog:not([open]) { display: none }.
-   The header is pinned and only the body scrolls: pretix scrolls its widget into
-   view, which would carry a scrolling Close button off the top of a phone. */
-dialog.pretix-modal[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-dialog.pretix-modal::backdrop {
-  background: rgba(0, 0, 0, 0.6);
-}
-
-.pretix-modal-header {
-  @apply bg-primary text-white px-4 py-3 flex items-center justify-between;
-  flex: 0 0 auto;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.pretix-modal-header h5 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: #fff;
-}
-
-.pretix-modal-close {
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 0.25rem;
-  padding: 0.25rem 0.75rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-  color: #fff;
-}
-
-.pretix-modal-close:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.pretix-modal-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 1.25rem;
-}
-
 /* SweetAlert2 brand colours */
 .swal2-confirm {
   @apply bg-primary border-primary;
