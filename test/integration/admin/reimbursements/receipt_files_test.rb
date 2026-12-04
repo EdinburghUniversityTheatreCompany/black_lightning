@@ -151,6 +151,42 @@ module Admin
         get thumbnail_path
         assert_response :success
       end
+
+      test "a receipt that cannot be rendered gets a 404, so the viewer shows its icon" do
+        sign_in @submitter
+
+        get thumbnail_admin_reimbursements_expense_receipt_path(@expense.record_id, @receipt.attachment_id)
+
+        assert_response :not_found
+      end
+
+      # Production: Wasabi cut a stored thumbnail's body short. ActiveStorage answers that
+      # itself, so the render-failure fallback must not answer a second time (DoubleRenderError).
+      test "a thumbnail that cannot be read from storage answers once, with the storage error" do
+        expense = create_reimbursements_expense(person: @submitter_person, budget: @budget, receipt: false)
+        expense.receipt_files.attach(
+          io: StringIO.new(File.binread(Rails.root.join("test/fixtures/files/renderable_receipt.png"))),
+          filename: "receipt.png", content_type: "image/png"
+        )
+        thumbnail_path = expense.reload.receipts.first.thumbnail_url
+        sign_in @submitter
+        get thumbnail_path
+        assert_response :success
+
+        # A directory where the stored file should be: the read fails as a broken download does.
+        variant_path = ActiveStorage::Blob.service.path_for(ActiveStorage::VariantRecord.last.image.blob.key)
+        FileUtils.rm(variant_path)
+        FileUtils.mkdir(variant_path)
+
+        # The exception the action ended with is what production reports to Honeybadger.
+        payloads = []
+        ActiveSupport::Notifications.subscribed(->(*, payload) { payloads << payload }, "process_action.action_controller") do
+          get thumbnail_path
+        end
+
+        assert_response :internal_server_error
+        assert_equal "Errno::EISDIR", payloads.last[:exception]&.first
+      end
     end
   end
 end

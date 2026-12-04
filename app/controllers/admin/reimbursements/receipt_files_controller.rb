@@ -24,16 +24,24 @@ module Admin
       def download = stream_receipt(disposition: "attachment")
 
       def thumbnail
-        representation = @file.representation(resize_to_limit: THUMBNAIL_LIMIT).processed
+        representation = render_thumbnail
+        return head :not_found unless representation
+
+        # Not under the rescue: a failed storage read is answered by send_blob_stream itself,
+        # so a second answer here raises DoubleRenderError and hides the real error.
         serve { send_blob_stream representation, disposition: "inline" }
-      rescue StandardError => e
-        # A malformed PDF only fails when rendered: 404 into the viewer's icon fallback.
-        Rails.logger.warn("Reimbursements receipt thumbnail failed for expense " \
-                          "#{params[:expense_id]} receipt #{params[:id]}: #{e.class}: #{e.message}")
-        head :not_found
       end
 
       private
+
+      # A malformed PDF only fails when rendered: nil, so a 404 into the viewer's icon fallback.
+      def render_thumbnail
+        @file.representation(resize_to_limit: THUMBNAIL_LIMIT).processed
+      rescue StandardError => e
+        Rails.logger.warn("Reimbursements receipt thumbnail failed for expense " \
+                          "#{params[:expense_id]} receipt #{params[:id]}: #{e.class}: #{e.message}")
+        nil
+      end
 
       def stream_receipt(disposition:)
         range = request.headers["Range"]
