@@ -102,6 +102,25 @@ module Display
       assert metadata["palette_v2"].present?
     end
 
+    test "for enqueues PaletteExtractionJob when palette_v2 is missing for an uploaded image" do
+      blob = palette_blob { Vips::Image.black(60, 60, bands: 3).linear(0, [ 200, 40, 40 ]) }
+      event = blob.attachments.first.record
+
+      assert_enqueued_with(job: Display::PaletteExtractionJob, args: [ event ]) do
+        assert_nil Palette.for(event)
+      end
+    end
+
+    test "for does not enqueue PaletteExtractionJob when palette_v2 is already cached" do
+      blob = palette_blob { Vips::Image.black(60, 60, bands: 3).linear(0, [ 200, 40, 40 ]) }
+      event = blob.attachments.first.record
+      blob.update!(metadata: blob.metadata.merge("palette_v2" => false))
+
+      assert_no_enqueued_jobs(only: Display::PaletteExtractionJob) do
+        assert_nil Palette.for(event)
+      end
+    end
+
     private
 
     # normalise_saturation is deliberately private (the render path must only
