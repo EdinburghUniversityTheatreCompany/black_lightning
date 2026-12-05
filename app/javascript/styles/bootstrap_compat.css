@@ -155,7 +155,9 @@
   position: absolute;
   top: 100%;
   left: 0;
+  width: max-content;
   min-width: 10rem;
+  max-width: calc(100vw - 2rem);
   background: white;
   border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 0.25rem;
