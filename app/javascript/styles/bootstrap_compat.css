@@ -166,9 +166,14 @@
   margin: 0;
 }
 
-.nav-item.dropdown:hover .dropdown-menu,
-.nav-item.dropdown:focus-within .dropdown-menu {
+.nav-item.dropdown.show .dropdown-menu {
   display: block;
+}
+
+@media (hover: hover) and (min-width: 992px) {
+  .nav-item.dropdown:hover .dropdown-menu {
+    display: block;
+  }
 }
 
 .nav-item.dropdown .dropdown-menu .dropdown-item {
