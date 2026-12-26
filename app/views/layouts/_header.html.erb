@@ -18,7 +18,7 @@
           <% public_navbar_items().each do |navbar_item| %>
             <% if navbar_item[:children].present? %>
               <li class="nav-item dropdown">
-                <button class="nav-link dropdown-toggle bedlam-nav-text mx-1" type="button"><%= navbar_item[:title] %></button>
+                <button class="nav-link dropdown-toggle bedlam-nav-text mx-1" type="button" aria-expanded="false" data-action="navbar#toggleDropdown"><%= navbar_item[:title] %></button>
                 <ul class="dropdown-menu">
                   <% navbar_item[:children].each do |child_item| %>
                     <li>
