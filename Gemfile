@@ -130,7 +130,7 @@ end
 
 # Kamal is a deploy CLI that never runs in the app process; keeping it and its net-ssh key deps
 # in :development keeps sshkit/net-ssh/thor out of every Puma and job process.
-gem "kamal", "~> 2.0", require: false, group: :development
+gem "kamal", "~> 2.13", require: false, group: :development
 gem "bcrypt_pbkdf", require: false, group: :development
 gem "ed25519", require: false, group: :development
 
