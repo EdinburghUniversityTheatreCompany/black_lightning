@@ -215,11 +215,14 @@ class Event < ApplicationRecord
   end
 
   def self.ransackable_attributes(auth_object = nil)
-    %w[author company_id end_date is_public maintenance_debt_start members_only_text name pretix_shown price proposal_id publicity_text season_id slug staffing_debt_start start_date tagline type venue_id]
+    attributes = %w[author company_id end_date is_public maintenance_debt_start name pretix_shown price proposal_id publicity_text season_id slug staffing_debt_start start_date tagline type venue_id]
+    attributes << "members_only_text" if auth_object&.can?(:access, :backend)
+
+    attributes
   end
 
   def self.ransackable_associations(auth_object = nil)
-    [ "attachments", "company", "event_tags", "pictures", "proposal", "questionnaires", "reviews", "roles", "season", "team_members", "users", "venue", "versions", "video_links" ]
+    [ "attachments", "company", "event_tags", "pictures", "questionnaires", "reviews", "roles", "season", "team_members", "users", "venue", "versions", "video_links" ]
   end
 
   # True when the attached image is a real upload, not the fetch_image

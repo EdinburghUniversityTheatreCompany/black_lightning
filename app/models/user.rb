@@ -199,7 +199,11 @@ class User < ApplicationRecord
     attributes
   end
 
+  # Public lists can be searched through their users, so these would let a guest test for a
+  # member's groups, debts or contact details.
   def self.ransackable_associations(auth_object = nil)
+    return [] unless auth_object&.can?(:read, User)
+
     [ "admin_debt_notifications", "admin_maintenance_debts", "admin_staffing_debts", "marketing_creatives_profile", "groups", "shows", "staffing_jobs", "staffings", "versions" ]
   end
 
