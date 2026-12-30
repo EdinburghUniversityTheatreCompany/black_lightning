@@ -64,6 +64,25 @@ class AttachmentTest < ActionView::TestCase
     assert_equal get_object_name(attachment.item.answerable), attachment.item_name
   end
 
+  test "one form cannot add two attachments of the same name" do
+    block = admin_editable_blocks(:public)
+    block.attachments.build([ { name: "Poster" }, { name: "poster" } ])
+
+    assert_not block.valid?
+    assert_includes block.errors[:base].join, "More than one attachment is called"
+
+    # Unrelated letters are different names, even where transliterate would make both "??".
+    block.reload.attachments.build([ { name: "海报" }, { name: "剧本" } ])
+    block.valid?
+    assert_empty block.errors[:base]
+  end
+
+  test "an attachment name is taken even past the validation" do
+    first, second = FactoryBot.create_list(:editable_block_attachment, 2)
+
+    assert_raises(ActiveRecord::RecordNotUnique) { second.update_column(:name, first.name.swapcase) }
+  end
+
   # Filename plus the content type a browser declares on upload (zip/xml/octet-stream for container
   # formats). Rows Marcel sniffs by content (images, PDF, SVG) carry real bytes in the third column.
   ALLOWED_UPLOADS = [

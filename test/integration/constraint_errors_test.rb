@@ -95,6 +95,23 @@ class ConstraintErrorsTest < ActionDispatch::IntegrationTest
     assert_equal users(:admin), report.reload.reported_by
   end
 
+  test "two answers in one form cannot bring attachments of the same name" do
+    questionnaire = FactoryBot.create(:questionnaire)
+    questions = FactoryBot.create_list(:question, 2, questionable: questionnaire)
+    answers = questions.zip([ "Résumé", "resume" ]).map do |question, name|
+      file = fixture_file_upload("reimbursements_receipt.pdf", "application/pdf")
+      { question_id: question.id, answer: "Attached", attachments_attributes: { "0" => { name: name, access_level: 1, file: file } } }
+    end
+
+    assert_no_difference "Attachment.count" do
+      put answer_admin_questionnaires_questionnaire_path(questionnaire),
+          params: { admin_questionnaires_questionnaire: { answers_attributes: { "0" => answers[0], "1" => answers[1] } } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "li", text: /More than one attachment is called/
+  end
+
   test "the public opportunity form prints an error that belongs to no field" do
     post get_involved_opportunities_path, params: {
       opportunity: { title: "", description: "Come and act", expiry_date: 2.weeks.from_now.to_date }

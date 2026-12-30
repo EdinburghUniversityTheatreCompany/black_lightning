@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_230400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230500) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -262,6 +262,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_230400) do
     t.datetime "updated_at", precision: nil, null: false
     t.index ["editable_block_id"], name: "index_attachments_on_editable_block_id"
     t.index ["item_type", "item_id"], name: "index_attachments_on_item_type_and_item_id"
+    t.index ["name"], name: "index_attachments_on_name", unique: true
   end
 
   create_table "cached_duplicates", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

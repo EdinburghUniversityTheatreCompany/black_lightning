@@ -1,5 +1,6 @@
 module AttachmentItem
   extend ActiveSupport::Concern
+  include DistinctAttachmentNames
 
   included do
     has_many :attachments, class_name: "::Attachment", as: :item

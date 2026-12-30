@@ -22,6 +22,7 @@
 #
 #  index_attachments_on_editable_block_id      (editable_block_id)
 #  index_attachments_on_item_type_and_item_id  (item_type,item_id)
+#  index_attachments_on_name                   (name) UNIQUE
 #
 class Attachment < ApplicationRecord
   # Paperclip's metadata, unused since the files moved to ActiveStorage. A later deploy drops them.

@@ -35,6 +35,7 @@ class Admin::Questionnaires::Questionnaire < ApplicationRecord
 
   accepts_nested_attributes_for :questions, reject_if: :all_blank, allow_destroy: true
   accepts_nested_attributes_for :answers, reject_if: :all_blank, allow_destroy: true
+  include DistinctAttachmentNames
   accepts_nested_attributes_for :notify_emails, reject_if: :all_blank, allow_destroy: true
 
   normalizes :name, with: ->(name) { name&.strip }

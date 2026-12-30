@@ -74,7 +74,7 @@ class Admin::Questionnaires::QuestionnairesController < AdminController
   ##
   def set_answers
     respond_to do |format|
-      if @questionnaire.update(answer_params)
+      if save_within_constraints(@questionnaire) { @questionnaire.update(answer_params) }
         helpers.append_to_flash(:success, "The answers have been sucessfully submitted.")
 
         # Send an email to the listed notify_emails that the questionnaire has been updated.
