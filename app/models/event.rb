@@ -64,6 +64,7 @@
 #
 #  fk_rails_...  (company_id => companies.id)
 #  fk_rails_...  (proposal_id => admin_proposals_proposals.id)
+#  fk_rails_...  (season_id => events.id) ON DELETE => nullify
 #  fk_rails_...  (venue_id => venues.id)
 #
 class Event < ApplicationRecord

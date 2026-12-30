@@ -57,6 +57,7 @@
 #
 #  fk_rails_...  (company_id => companies.id)
 #  fk_rails_...  (proposal_id => admin_proposals_proposals.id)
+#  fk_rails_...  (season_id => events.id) ON DELETE => nullify
 #  fk_rails_...  (venue_id => venues.id)
 #
 class Season < Event
@@ -69,7 +70,7 @@ class Season < Event
   # staged theatre, and Google's event rich results are built around that type.
   # Don't "correct" it to Festival.
 
-  has_many :events
+  has_many :events, dependent: :nullify
 
   def self.ransackable_associations(auth_object = nil)
     super

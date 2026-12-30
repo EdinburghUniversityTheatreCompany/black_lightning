@@ -54,6 +54,15 @@ class DatabaseConstraintsTest < ActiveSupport::TestCase
     end
   end
 
+  test "deleting a season keeps its events" do
+    season = FactoryBot.create(:season)
+    show = FactoryBot.create(:show, season: season)
+
+    Season.where(id: season.id).delete_all
+
+    assert_nil show.reload.season_id
+  end
+
   test "an event slug is taken whatever its case, even past the validation" do
     show = FactoryBot.create(:show)
     twin = FactoryBot.create(:workshop)
