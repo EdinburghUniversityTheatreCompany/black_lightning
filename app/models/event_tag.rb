@@ -34,7 +34,8 @@ class EventTag < ApplicationRecord
     %w[description id name ordering]
   end
 
+  # Not events: a public search would reach the unpublished ones through a shared tag.
   def self.ransackable_associations(auth_object = nil)
-    %w[events]
+    []
   end
 end

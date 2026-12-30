@@ -221,8 +221,10 @@ class Event < ApplicationRecord
     attributes
   end
 
+  # The public lists search through these, so only what a guest may see: a search on a hidden
+  # record's field still changes which events are listed.
   def self.ransackable_associations(auth_object = nil)
-    [ "attachments", "company", "event_tags", "pictures", "questionnaires", "reviews", "roles", "season", "team_members", "users", "venue", "versions", "video_links" ]
+    %w[company event_tags users venue]
   end
 
   # True when the attached image is a real upload, not the fetch_image
