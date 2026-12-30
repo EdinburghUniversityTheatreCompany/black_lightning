@@ -36,7 +36,8 @@ class VideoLink < ApplicationRecord
 
   SHARED_ATTRIBUTES = "width=\"#{VIDEO_EMBED_WIDTH}\" height=\"#{VIDEO_EMBED_HEIGHT}\" frameborder=\"0\" allowfullscreen=\"true\" allow=\"autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\" class=\"w-full\""
 
-  YOUTUBE_ID_REGEX = %r{^.*(?:(?:youtu\.be\/|v\/|vi\/|u\/\w\/|embed\/)|(?:(?:watch)?\?v(?:i)?=|\&v(?:i)?=))([^#\&\?]*).*}
+  # The id goes into html_safe markup, so it may hold only an id's characters.
+  YOUTUBE_ID_REGEX = %r{^.*(?:(?:youtu\.be\/|v\/|vi\/|u\/\w\/|embed\/)|(?:(?:watch)?\?v(?:i)?=|\&v(?:i)?=))([\w-]*).*}
 
   def self.ransackable_attributes(auth_object = nil)
     [ "name", "link", "access_level", "order", "item_type", "item_id" ]

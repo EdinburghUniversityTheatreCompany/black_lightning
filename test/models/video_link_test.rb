@@ -43,4 +43,11 @@ class VideoLinkTest < ActionView::TestCase
     assert_not_equal "The video link is not valid.", video_link.embed_code
     assert_includes video_link.embed_code, "facebook.com"
   end
+
+  test "markup in a YouTube link never reaches the page" do
+    video_link = FactoryBot.build(:video_link, link: "https://youtu.be/abc_DEF-123\"></iframe><img src=x onerror=alert(1)>")
+
+    assert_includes video_link.embed_code, "/embed/abc_DEF-123\""
+    assert_not_includes video_link.embed_code, "<img"
+  end
 end
