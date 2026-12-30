@@ -162,11 +162,6 @@ class Ability
 
     set_permissions_based_on_grid(user)
 
-    # Changing an admin's email or password, or merging them away, takes over their account.
-    admin_ids = User.in_group("Admin").pluck(:id)
-    cannot %I[update delete absorb], User, id: admin_ids if admin_ids.any?
-    cannot %I[create update revoke restore], GroupLicence, group: { name: "Admin" }
-
     proposal_permissions user
 
     # Producers on future shows can use the bulk debt checker
@@ -209,6 +204,22 @@ class Ability
       can :show, Admin::EditableBlock
       can_show_files_at 1
     end
+
+    # Last, so no rule above can hand it back.
+    protect_admins
+  end
+
+  # Only an admin may change who is one: the group, its licences, and the accounts holding one
+  # (setting an admin's email or merging them away takes over the account), future licences included.
+  def protect_admins
+    admin_group = Group.resolve("Admin")
+    return if admin_group.nil?
+
+    cannot %I[update delete archive purge_revoke purge_expire add_user], Group, id: admin_group.id
+    cannot %I[create update delete revoke restore], GroupLicence, group_id: admin_group.id
+
+    holder_ids = admin_group.licences.where(status: :active).where("expired_at IS NULL OR expired_at > ?", Time.current).pluck(:user_id)
+    cannot %I[update delete absorb], User, id: holder_ids if holder_ids.any?
   end
 
   # Proposal rules for admins and users alike. They come after set_permissions_based_on_grid so

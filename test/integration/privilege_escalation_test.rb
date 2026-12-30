@@ -50,7 +50,6 @@ class PrivilegeEscalationTest < ActionDispatch::IntegrationTest
     [ "Admin", "admin", " ADMIN ", "\u00C1dmin", "Bar Trained" ].each do |name|
       assert_not group.update(name: name), "renamed to #{name.inspect}"
     end
-    assert groups(:admin).update(name: "admin"), "a change of case only is not a rename"
   end
 
   test "someone who may manage licences cannot hand out Admin" do
@@ -66,6 +65,22 @@ class PrivilegeEscalationTest < ActionDispatch::IntegrationTest
 
     post "/admin/group_licences", params: { group_licence: { group_id: groups(:bar_trained).id, user_id: manager.id } }
     assert User.find(manager.id).in_group?("Bar Trained"), "other groups still work"
+  end
+
+  test "someone who may manage groups cannot empty the Admin group, nor edit an admin who starts later" do
+    manager = FactoryBot.create(:committee)
+    group = Group.create!(name: "Group Managers")
+    %w[Group User GroupLicence].each { |subject| group.permissions << Admin::Permission.find_or_create_by!(subject_class: subject, action: "manage") }
+    GroupLicence.create!(group: group, user: manager)
+    future_admin = FactoryBot.create(:member)
+    GroupLicence.create!(group: groups(:admin), user: future_admin, started_at: 1.day.from_now)
+    groups(:admin).update!(name: "admin") # recasing is allowed, and must not switch the rule off
+    ability = Ability.new(User.find(manager.id))
+
+    %i[update destroy archive purge_revoke purge_expire].each { |action| assert ability.cannot?(action, groups(:admin)), action }
+    assert ability.can?(:update, groups(:bar_trained))
+    assert ability.cannot?(:update, future_admin)
+    assert ability.cannot?(:revoke, GroupLicence.find_by(group: groups(:admin), user: users(:admin)))
   end
 
   test "a membership import cannot merge a row into a user it did not offer, nor set an admin's email" do

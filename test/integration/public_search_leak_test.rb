@@ -45,4 +45,18 @@ class PublicSearchLeakTest < ActionDispatch::IntegrationTest
     get "/archives/shows", params: { q: { name_eq: show.name, event_tags_id_eq: tag.id } }
     assert_select link
   end
+
+  test "a guest cannot search opportunities through an unapproved one's roles" do
+    opportunity = FactoryBot.create(:opportunity, approved: true, expiry_date: 1.week.from_now)
+    opportunity.roles.create!(position: "Puppeteer", department: departments(:lighting))
+
+    get "/get_involved/opportunities"
+    assert_match opportunity.display_title, response.body
+
+    get "/get_involved/opportunities", params: { q: { roles_department_opportunity_roles_note_cont: "no such value" } }
+    assert_match opportunity.display_title, response.body
+
+    get "/get_involved/opportunities", params: { q: { roles_department_id_eq: departments(:lighting).id } }
+    assert_match opportunity.display_title, response.body
+  end
 end

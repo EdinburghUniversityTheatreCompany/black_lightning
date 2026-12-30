@@ -63,7 +63,7 @@ class News < ApplicationRecord
   end
 
   def self.ransackable_associations(auth_object = nil)
-    %w[author image_attachment image_blob roles]
+    %w[author]
   end
 
   ##

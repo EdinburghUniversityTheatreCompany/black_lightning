@@ -66,7 +66,7 @@ class OpportunityRole < ApplicationRecord
   end
 
   def self.ransackable_associations(auth_object = nil)
-    %w[opportunity department]
+    %w[department]
   end
 
   private
