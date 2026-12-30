@@ -5,6 +5,7 @@
 ##
 class GetInvolvedController < ApplicationController
   include EditableBlockPage
+  include SavesWithinConstraints
 
   skip_authorization_check only: [ :opportunities, :page ]
 
@@ -52,7 +53,7 @@ class GetInvolvedController < ApplicationController
       return rerender_new
     end
 
-    if @opportunity.save
+    if save_within_constraints(@opportunity) { @opportunity.save }
       redirect_to get_involved_opportunities_path, notice: submission_notice
     else
       rerender_new

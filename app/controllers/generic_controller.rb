@@ -2,6 +2,8 @@
 # Should be included as a mix-in in any controllers you want to use it in. Use:
 # includes GenericController
 module GenericController
+  include SavesWithinConstraints
+
   # You will have to use load the resources yourself in the controller.
   # You can use load_and_authorize_resource.
 
@@ -56,7 +58,7 @@ module GenericController
     check_for_dropzone
 
     respond_to do |format|
-      if get_resource.save
+      if save_within_constraints(get_resource) { get_resource.save }
         on_create_success
 
         format.html { redirect_to(create_redirect_url) }
@@ -81,28 +83,16 @@ module GenericController
     check_for_dropzone
 
     respond_to do |format|
-      begin
-        if get_resource.update(update_params)
-          on_update_success
+      if save_within_constraints(get_resource) { get_resource.update(update_params) }
+        on_update_success
 
-          format.html { redirect_to(update_redirect_url) }
-          # format.json { render json: [:admin, get_resource], status: :updated }
-        else
-          @title = edit_title
+        format.html { redirect_to(update_redirect_url) }
+        # format.json { render json: [:admin, get_resource], status: :updated }
+      else
+        @title = edit_title
 
-          format.html { render update_failure_template, status: :unprocessable_entity }
-          # format.json { render json: get_resource.errors, status: :unprocessable_entity }
-        end
-      rescue ActiveRecord::RecordNotUnique => e
-        # Two saves adding the same person at once both pass validation, and the
-        # unique index stops the second. A new record cannot race, so create needs none.
-        if e.message.include?("team_members") && e.message.include?("teamwork_and_user")
-          get_resource.errors.add(:base, "Cannot add the same person as a team member more than once.")
-          @title = edit_title
-          format.html { render update_failure_template, status: :unprocessable_entity }
-        else
-          raise # Re-raise other constraint violations
-        end
+        format.html { render update_failure_template, status: :unprocessable_entity }
+        # format.json { render json: get_resource.errors, status: :unprocessable_entity }
       end
     end
   end

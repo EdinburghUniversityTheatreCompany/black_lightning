@@ -6,7 +6,7 @@ ChaosRails::Application.routes.draw do
   devise_for :users, controllers: { sessions: "users/sessions" }, skip: :registrations
   devise_scope :user do
     resource :user_registration, only: %i[new edit update destroy], path: "users",
-                                 path_names: { new: "sign_up" }, controller: "devise/registrations"
+                                 path_names: { new: "sign_up" }, controller: "users/registrations"
   end
 
   use_doorkeeper

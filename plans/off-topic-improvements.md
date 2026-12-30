@@ -13,17 +13,32 @@ see the comment in `app/models/season.rb`).
 
 `database_consistency` is the one dev-env gate not yet at zero, so it stays advisory (`|| true` in
 `hk.pkl` and `ci.yml`). The model-level findings are fixed (144 `length` validations) and the
-legacy integer-PK checkers are scoped out in `.database_consistency.yml`. What remains (about 170
-findings) is a real schema-migration project:
+legacy integer-PK checkers are scoped out in `.database_consistency.yml`. What remains (327 failures)
+is a real schema-migration project: NOT NULL columns, booleans without a default, and length
+validators. Each needs a count of the production rows that break it, then a backfill, then the
+constraint, then dropping the `|| true`.
 
-- `ColumnPresenceChecker` (101, add NOT NULL), `ForeignKeyChecker` (22, add FKs),
-  `MissingUniqueIndexChecker` (21), `ThreeStateBooleanChecker` (15, NOT NULL boolean plus a
-  default), and the remaining index checkers.
-- These need **data-aware backfill migrations on the legacy production database**, whose columns
-  may hold nulls or duplicates. `strong_migrations` rightly blocks them as unsafe, and they need a
-  production data audit first. Do them as guarded multi-step migrations (backfill, then add the
-  constraint), then drop the `|| true` so the gate enforces. The legacy integer-PK FK columns
-  can't take a `t.references … type: :integer` FK trivially.
+**Foreign keys and unique indexes were audited on 2026-12-30** and the safe ones added
+(`20261230230000`, `20261230230100`). Five wait for a data or behaviour decision:
+
+- **`admin_staffing_debts.admin_staffing_job_id`**: debts 971, 1073 and 1175 name deleted jobs. Clear
+  the link and expire them together (clearing alone puts three people in debt), then add the key with
+  `on_delete: :nullify` and `dependent: :nullify` on `StaffingJob#staffing_debt`.
+- **`events.season_id`**: event 53 names a deleted season. Clear it, then add the key.
+- **`attachments.name`**: pairs 1096/1100, 1223/1224 and 1775/1776 share a name, and files open by
+  name. Rename one of each, refuse two same-named files in one form, then add the index.
+- **`admin_editable_blocks.url`**: 58 blocks store a blank url as `""`. Store NULL, then add the index.
+- **`users.reimbursements_person_id`**: `PersonLink` finds a payee by email, so an account that takes
+  over someone's old address is linked to their payee and claims. Refuse that, then add the index.
+
+Leave these out; the gem will keep listing them:
+
+- `MaintenanceCredit.maintenance_debt`, `StaffingJob.staffing_debt`: `User#pair_debts` moves links one
+  row at a time, so a unique index raises `RecordNotUnique` when an earlier debt is added.
+- `Proposal.event`: one proposal becomes several events (13 do), though `has_one :event` reads only one.
+- `StaffingJob.staffing`: polymorphic, `staffable_id` also names templates.
+- `NominalCode.label` (unique among active codes only) and `Area.name` (MySQL lets NULLs through).
+- "should have a unique index" on `lower(...)`: the collation already ignores case.
 
 The two encrypted models add about 16 findings, mostly `LengthConstraintChecker` and
 `UniqueIndexChecker`. `PaymentDetails#notes` is uncapped on purpose: it is an append-only audit

@@ -1,0 +1,80 @@
+require "test_helper"
+
+class ConstraintErrorsTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup { sign_in users(:admin) }
+
+  test "a twin saved between the uniqueness check and the insert" do
+    saved = false
+    race = lambda do |*, payload|
+      next if saved || !payload[:sql].match?(/\ASELECT 1 AS one FROM `event_tags`/)
+
+      saved = true
+      EventTag.insert({ name: "Panto", description: "Oh yes it is" })
+    end
+
+    ActiveSupport::Notifications.subscribed(race, "sql.active_record") do
+      post admin_event_tags_path, params: { event_tag: { name: "Panto", description: "Oh yes it is" } }
+    end
+
+    assert saved, "the twin was never inserted"
+    assert_response :unprocessable_entity
+    assert_match "saved a moment ago", response.body
+  end
+
+  test "an account deleted while the form naming it was open" do
+    report = FactoryBot.create(:fault_report)
+    gone = FactoryBot.create(:user).tap(&:destroy!)
+
+    patch admin_fault_report_path(report), params: { fault_report: { fixed_by_id: gone.id } }
+
+    assert_response :unprocessable_entity
+    assert_match "has been deleted since you opened it", response.body
+  end
+
+  test "cancelling an account that must be kept says so and stays signed in" do
+    author = FactoryBot.create(:news, author: FactoryBot.create(:user)).author
+    sign_in author
+
+    delete user_registration_path
+
+    assert_redirected_to edit_user_registration_path
+    assert User.exists?(author.id)
+    assert_match "was not cancelled", flash[:alert]
+    get edit_user_registration_path
+    assert_response :success
+  end
+
+  test "cancelling an account nothing depends on deletes it" do
+    user = FactoryBot.create(:user)
+    sign_in user
+
+    delete user_registration_path
+
+    assert_not User.exists?(user.id)
+    assert_match "successfully cancelled", flash[:notice]
+  end
+
+  test "an opportunity whose creator's account is gone can still be edited" do
+    creator = FactoryBot.create(:user)
+    opportunity = FactoryBot.create(:opportunity, creator: creator)
+    creator.destroy!
+
+    patch admin_opportunity_path(opportunity), params: {
+      opportunity: { location: "Bristo Place", creator_id: "", submitter_name: "", submitter_email: "" }
+    }
+
+    assert_redirected_to admin_opportunity_path(opportunity)
+    assert_equal "Bristo Place", opportunity.reload.location
+  end
+
+  test "the public opportunity form prints an error that belongs to no field" do
+    post get_involved_opportunities_path, params: {
+      opportunity: { title: "", description: "Come and act", expiry_date: 2.weeks.from_now.to_date }
+    }
+
+    assert_response :unprocessable_entity
+    assert_select "li", text: "must have a title, or a company and project"
+  end
+end

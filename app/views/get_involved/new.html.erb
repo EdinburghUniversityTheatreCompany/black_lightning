@@ -5,6 +5,7 @@
 <div class="max-w-2xl">
   <%= simple_horizontal_form_for @opportunity, url: get_involved_opportunities_path do |f| %>
       <%= f.error_notification %>
+      <%= render "shared/form/base_errors", f: f %>
 
       <div class="form-inputs">
         <%# jscpd:ignore-start: mirrors admin/opportunities/_form, with labels, hints and limits worded for submitters on purpose. %>

@@ -329,6 +329,11 @@ run `mise install && hk install` once.
   (2026-12-02, 03:46 UTC). A view under the old name is no bridge: Rails reads primary keys from
   indexes, which a view lacks, and renamed columns still vanish. Deploy code that copes with both
   names first, or accept the error window and deploy when nobody is on the site.
+- **A save a unique index or foreign key refuses comes back as a form error** through
+  `SavesWithinConstraints` (in `GenericController`). A controller that saves by itself wraps the save
+  in `save_within_constraints(record) { … }`, or a double click is a 500.
+- **Never add a unique index to a staffing or maintenance debt's link**: `User#pair_debts` moves
+  links one row at a time and passes through a duplicate.
 - **A data migration that writes through a live model breaks on a later re-migrate** once that
   model validates a column newer than the migration. Write SQL, or guard the validation with
   `has_attribute?`.
