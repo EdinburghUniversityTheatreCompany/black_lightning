@@ -22,6 +22,10 @@
 #
 #  index_reviews_on_event_id  (event_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (event_id => events.id)
+#
 class Review < ApplicationRecord
   validates :reviewer, length: { maximum: 255 }
   validates :body, length: { maximum: 16777215 }

@@ -9,6 +9,10 @@
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
 #
+# Indexes
+#
+#  index_picture_tags_on_name  (name) UNIQUE
+#
 class PictureTag < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, length: { maximum: 255 }

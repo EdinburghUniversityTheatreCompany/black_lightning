@@ -20,7 +20,11 @@
 #
 #  index_news_on_author_id                     (author_id)
 #  index_news_on_show_public_and_publish_date  (show_public,publish_date)
-#  index_news_on_slug                          (slug)
+#  index_news_on_slug                          (slug) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (author_id => users.id)
 #
 class News < ApplicationRecord
   # Paperclip's metadata, unused since the files moved to ActiveStorage. A later deploy drops them.

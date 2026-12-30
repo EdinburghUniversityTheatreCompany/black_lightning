@@ -26,6 +26,10 @@
 #  index_team_members_on_teamwork_type_and_id  (teamwork_type,teamwork_id)
 #  index_team_members_on_user_id               (user_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id)
+#
 class TeamMember < ActiveRecord::Base
   validates :position, :teamwork_type, length: { maximum: 255 }
   validates :position, :user, presence: true

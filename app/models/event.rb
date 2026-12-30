@@ -57,12 +57,14 @@
 #  index_events_on_end_date_and_is_public  (end_date,is_public)
 #  index_events_on_proposal_id             (proposal_id)
 #  index_events_on_season_id               (season_id)
+#  index_events_on_slug                    (slug) UNIQUE
 #  index_events_on_venue_id                (venue_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (company_id => companies.id)
 #  fk_rails_...  (proposal_id => admin_proposals_proposals.id)
+#  fk_rails_...  (venue_id => venues.id)
 #
 class Event < ApplicationRecord
   # Paperclip's metadata, unused since the files moved to ActiveStorage. A later deploy drops them.
@@ -144,6 +146,8 @@ class Event < ApplicationRecord
   has_many :pictures, as: :gallery, dependent: :restrict_with_error
   has_many :questionnaires, class_name: "Admin::Questionnaires::Questionnaire", dependent: :restrict_with_error
   has_many :reviews, dependent: :restrict_with_error
+  has_many :staffing_debts, class_name: "Admin::StaffingDebt", foreign_key: :show_id, inverse_of: :show, dependent: :restrict_with_error
+  has_many :maintenance_debts, class_name: "Admin::MaintenanceDebt", foreign_key: :show_id, inverse_of: :show, dependent: :restrict_with_error
 
   belongs_to :venue
   belongs_to :season, optional: true

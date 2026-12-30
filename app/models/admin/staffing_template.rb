@@ -9,6 +9,10 @@
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
+# Indexes
+#
+#  index_admin_staffing_templates_on_name  (name) UNIQUE
+#
 class Admin::StaffingTemplate < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, length: { maximum: 255 }

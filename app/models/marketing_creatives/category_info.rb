@@ -12,8 +12,8 @@
 #
 # Indexes
 #
-#  index_marketing_creatives_category_infos_on_category_id  (category_id)
-#  index_marketing_creatives_category_infos_on_profile_id   (profile_id)
+#  index_category_infos_on_category_and_profile            (category_id,profile_id) UNIQUE
+#  index_marketing_creatives_category_infos_on_profile_id  (profile_id)
 #
 # Foreign Keys
 #

@@ -22,6 +22,10 @@
 #  index_admin_proposals_proposals_on_call_id  (call_id)
 #  index_admin_proposals_proposals_on_status   (status)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (call_id => admin_proposals_calls.id)
+#
 class Admin::Proposals::Proposal < ApplicationRecord
   include TeamMemberOrdering
 

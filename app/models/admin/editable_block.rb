@@ -22,6 +22,7 @@
 #
 # Indexes
 #
+#  index_admin_editable_blocks_on_name      (name) UNIQUE
 #  index_admin_editable_blocks_on_ordering  (ordering)
 #
 class Admin::EditableBlock < ApplicationRecord

@@ -12,6 +12,7 @@
 #
 # Indexes
 #
+#  index_attachment_tags_on_name      (name) UNIQUE
 #  index_attachment_tags_on_ordering  (ordering)
 #
 class AttachmentTag < ApplicationRecord

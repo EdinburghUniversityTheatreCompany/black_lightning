@@ -32,7 +32,7 @@
 #  index_reimbursements_eusa_actuals_on_expense_id             (expense_id)
 #  index_reimbursements_eusa_actuals_on_financial_year_id      (financial_year_id)
 #  index_reimbursements_eusa_actuals_on_nominal_code           (nominal_code)
-#  index_reimbursements_eusa_actuals_on_offset_of_id           (offset_of_id)
+#  index_reimbursements_eusa_actuals_on_offset_of_id           (offset_of_id) UNIQUE
 #  index_reimbursements_eusa_actuals_on_period                 (period)
 #  index_reimbursements_eusa_actuals_on_reconciliation_status  (reconciliation_status)
 #  index_reimbursements_eusa_actuals_on_source_month           (source_month)

@@ -15,8 +15,9 @@
 #
 # Indexes
 #
-#  index_marketing_creatives_profiles_on_url      (url)
-#  index_marketing_creatives_profiles_on_user_id  (user_id)
+#  index_marketing_creatives_profiles_on_name     (name) UNIQUE
+#  index_marketing_creatives_profiles_on_url      (url) UNIQUE
+#  index_marketing_creatives_profiles_on_user_id  (user_id) UNIQUE
 #
 # Foreign Keys
 #
@@ -26,7 +27,9 @@ class MarketingCreatives::Profile < ApplicationRecord
   validates :name, :url, length: { maximum: 255 }
   validates :about, :contact, length: { maximum: 16777215 }
   validates :name, :about, :contact, :url, presence: true
-  validates :user, :name, :url, uniqueness: { case_sensitive: true }, allow_nil: true
+  validates :user, :name, :url, uniqueness: { case_sensitive: false }, allow_nil: true
+
+  validate :one_entry_per_category
 
   acts_as_url :name
 
@@ -48,5 +51,14 @@ class MarketingCreatives::Profile < ApplicationRecord
 
   def self.ransackable_associations(auth_object = nil)
     []
+  end
+
+  private
+
+  # CategoryInfo's own check reads the database, so it cannot see two unsaved rows.
+  def one_entry_per_category
+    # The target, not the association, so validating caches nothing.
+    ids = association(:category_infos).target.reject(&:marked_for_destruction?).filter_map(&:category_id)
+    errors.add(:base, "Each category can only be added once.") if ids.uniq.size < ids.size
   end
 end

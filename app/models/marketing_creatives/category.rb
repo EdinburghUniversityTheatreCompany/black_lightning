@@ -12,11 +12,13 @@
 #
 # Indexes
 #
-#  index_marketing_creatives_categories_on_url  (url)
+#  index_marketing_creatives_categories_on_name             (name) UNIQUE
+#  index_marketing_creatives_categories_on_name_on_profile  (name_on_profile) UNIQUE
+#  index_marketing_creatives_categories_on_url              (url) UNIQUE
 #
 class MarketingCreatives::Category < ApplicationRecord
   validates :name, :name_on_profile, :url, length: { maximum: 255 }
-  validates :name, :url, :name_on_profile, presence: true, uniqueness: { case_sensitive: true }
+  validates :name, :url, :name_on_profile, presence: true, uniqueness: { case_sensitive: false }
 
   acts_as_url :name
 

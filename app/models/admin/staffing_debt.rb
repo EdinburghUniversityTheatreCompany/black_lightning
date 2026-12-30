@@ -22,6 +22,11 @@
 #  index_staffing_debts_on_user_date_state              (user_id,due_by,state)
 #  index_staffing_debts_reallocation                    (user_id,state,admin_staffing_job_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (show_id => events.id)
+#  fk_rails_...  (user_id => users.id)
+#
 class Admin::StaffingDebt < ApplicationRecord
   validates :due_by, :show_id, :user_id, :state, presence: true
   validates :converted_from_maintenance_debt, inclusion: [ true, false ]

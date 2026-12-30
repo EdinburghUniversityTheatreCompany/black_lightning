@@ -16,6 +16,7 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (maintenance_session_id => maintenance_sessions.id)
 #  fk_rails_...  (user_id => users.id)
 #
 class MaintenanceCredit < ApplicationRecord

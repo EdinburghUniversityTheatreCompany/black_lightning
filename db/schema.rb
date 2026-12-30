@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230100) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -74,6 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.bigint "ordering"
     t.datetime "updated_at", precision: nil, null: false
     t.string "url"
+    t.index ["name"], name: "index_admin_editable_blocks_on_name", unique: true
     t.index ["ordering"], name: "index_admin_editable_blocks_on_ordering"
   end
 
@@ -120,6 +121,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "created_at", precision: nil, null: false
     t.string "name"
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["name"], name: "index_admin_proposals_call_question_templates_on_name", unique: true
   end
 
   create_table "admin_proposals_calls", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -152,6 +154,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "created_at", precision: nil, null: false
     t.string "name"
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["name"], name: "index_admin_questionnaires_questionnaire_templates_on_name", unique: true
   end
 
   create_table "admin_questionnaires_questionnaires", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -210,6 +213,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "created_at", precision: nil, null: false
     t.string "name"
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["name"], name: "index_admin_staffing_templates_on_name", unique: true
   end
 
   create_table "admin_staffings", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -233,6 +237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.string "name"
     t.bigint "ordering"
     t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_attachment_tags_on_name", unique: true
     t.index ["ordering"], name: "index_attachment_tags_on_ordering"
   end
 
@@ -330,6 +335,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.string "slug"
     t.datetime "updated_at", null: false
     t.string "website"
+    t.index ["name"], name: "index_companies_on_name", unique: true
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end
 
@@ -401,6 +407,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.integer "recommended_maintenance_debts"
     t.integer "recommended_staffing_debts"
     t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_event_tags_on_name", unique: true
     t.index ["ordering"], name: "index_event_tags_on_ordering"
   end
 
@@ -457,6 +464,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.index ["end_date", "is_public"], name: "index_events_on_end_date_and_is_public"
     t.index ["proposal_id"], name: "index_events_on_proposal_id"
     t.index ["season_id"], name: "index_events_on_season_id"
+    t.index ["slug"], name: "index_events_on_slug", unique: true
     t.index ["start_date", "end_date"], name: "index_events_on_date_range"
     t.index ["venue_id"], name: "index_events_on_venue_id"
   end
@@ -532,7 +540,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.string "name_on_profile"
     t.datetime "updated_at", null: false
     t.string "url"
-    t.index ["url"], name: "index_marketing_creatives_categories_on_url"
+    t.index ["name"], name: "index_marketing_creatives_categories_on_name", unique: true
+    t.index ["name_on_profile"], name: "index_marketing_creatives_categories_on_name_on_profile", unique: true
+    t.index ["url"], name: "index_marketing_creatives_categories_on_url", unique: true
   end
 
   create_table "marketing_creatives_category_infos", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -541,7 +551,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.text "description", size: :medium
     t.bigint "profile_id"
     t.datetime "updated_at", null: false
-    t.index ["category_id"], name: "index_marketing_creatives_category_infos_on_category_id"
+    t.index ["category_id", "profile_id"], name: "index_category_infos_on_category_and_profile", unique: true
     t.index ["profile_id"], name: "index_marketing_creatives_category_infos_on_profile_id"
   end
 
@@ -554,8 +564,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "updated_at", null: false
     t.string "url"
     t.integer "user_id"
-    t.index ["url"], name: "index_marketing_creatives_profiles_on_url"
-    t.index ["user_id"], name: "index_marketing_creatives_profiles_on_user_id"
+    t.index ["name"], name: "index_marketing_creatives_profiles_on_name", unique: true
+    t.index ["url"], name: "index_marketing_creatives_profiles_on_url", unique: true
+    t.index ["user_id"], name: "index_marketing_creatives_profiles_on_user_id", unique: true
   end
 
   create_table "mass_mails", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -581,7 +592,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.integer "user_id"
-    t.index ["user_id"], name: "index_membership_cards_on_user_id"
+    t.index ["user_id"], name: "index_membership_cards_on_user_id", unique: true
   end
 
   create_table "news", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -599,7 +610,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.datetime "updated_at", precision: nil, null: false
     t.index ["author_id"], name: "index_news_on_author_id"
     t.index ["show_public", "publish_date"], name: "index_news_on_show_public_and_publish_date"
-    t.index ["slug"], name: "index_news_on_slug"
+    t.index ["slug"], name: "index_news_on_slug", unique: true
   end
 
   create_table "newsletter_subscribers", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -704,6 +715,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.text "description", size: :medium
     t.string "name"
     t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_picture_tags_on_name", unique: true
   end
 
   create_table "picture_tags_pictures", id: false, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -890,7 +902,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.string "sharepoint_site_url"
     t.string "short_code", limit: 16
     t.datetime "updated_at", null: false
+    t.index ["eusa_code"], name: "index_reimbursements_cost_centres_on_eusa_code", unique: true
     t.index ["key"], name: "index_reimbursements_cost_centres_on_key", unique: true
+    t.index ["receive_mailbox"], name: "index_reimbursements_cost_centres_on_receive_mailbox", unique: true
+    t.index ["send_mailbox"], name: "index_reimbursements_cost_centres_on_send_mailbox", unique: true
   end
 
   create_table "reimbursements_eusa_actuals", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -920,7 +935,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.index ["expense_id"], name: "index_reimbursements_eusa_actuals_on_expense_id"
     t.index ["financial_year_id"], name: "index_reimbursements_eusa_actuals_on_financial_year_id"
     t.index ["nominal_code"], name: "index_reimbursements_eusa_actuals_on_nominal_code"
-    t.index ["offset_of_id"], name: "index_reimbursements_eusa_actuals_on_offset_of_id"
+    t.index ["offset_of_id"], name: "index_reimbursements_eusa_actuals_on_offset_of_id", unique: true
     t.index ["period"], name: "index_reimbursements_eusa_actuals_on_period"
     t.index ["reconciliation_status"], name: "index_reimbursements_eusa_actuals_on_reconciliation_status"
     t.index ["source_month"], name: "index_reimbursements_eusa_actuals_on_source_month"
@@ -1200,6 +1215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
     t.integer "entry_year"
     t.string "name"
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["name"], name: "index_techies_on_name", unique: true
   end
 
   create_table "users", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -1288,24 +1304,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
   end
 
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "admin_answers", "admin_questions", column: "question_id"
   add_foreign_key "admin_debt_notifications", "users"
+  add_foreign_key "admin_feedbacks", "events", column: "show_id"
+  add_foreign_key "admin_maintenance_debts", "events", column: "show_id"
   add_foreign_key "admin_maintenance_debts", "maintenance_credits"
+  add_foreign_key "admin_maintenance_debts", "users"
+  add_foreign_key "admin_proposals_proposals", "admin_proposals_calls", column: "call_id"
+  add_foreign_key "admin_questionnaires_questionnaires", "events"
+  add_foreign_key "admin_staffing_debts", "events", column: "show_id"
+  add_foreign_key "admin_staffing_debts", "users"
+  add_foreign_key "admin_staffing_jobs", "users"
   add_foreign_key "cached_duplicates", "users", column: "user1_id"
   add_foreign_key "cached_duplicates", "users", column: "user2_id"
   add_foreign_key "climate_readings", "climate_sensors", column: "sensor_id", on_delete: :cascade
   add_foreign_key "event_occurrences", "events"
   add_foreign_key "events", "admin_proposals_proposals", column: "proposal_id"
   add_foreign_key "events", "companies"
+  add_foreign_key "events", "venues"
+  add_foreign_key "fault_reports", "users", column: "fixed_by_id", on_delete: :nullify
+  add_foreign_key "fault_reports", "users", column: "reported_by_id", on_delete: :nullify
+  add_foreign_key "group_licences", "groups"
+  add_foreign_key "group_licences", "users"
   add_foreign_key "groups_parents", "groups"
   add_foreign_key "groups_parents", "groups", column: "parent_id"
+  add_foreign_key "maintenance_credits", "maintenance_sessions"
   add_foreign_key "maintenance_credits", "users"
   add_foreign_key "marketing_creatives_category_infos", "marketing_creatives_categories", column: "category_id"
   add_foreign_key "marketing_creatives_category_infos", "marketing_creatives_profiles", column: "profile_id"
   add_foreign_key "marketing_creatives_profiles", "users"
+  add_foreign_key "mass_mails", "users", column: "sender_id", on_delete: :nullify
+  add_foreign_key "membership_cards", "users"
+  add_foreign_key "news", "users", column: "author_id"
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_openid_requests", "oauth_access_grants", column: "access_grant_id", on_delete: :cascade
   add_foreign_key "opportunities", "companies"
+  add_foreign_key "opportunities", "users", column: "approver_id", on_delete: :nullify
+  add_foreign_key "opportunities", "users", column: "creator_id", on_delete: :nullify
   add_foreign_key "opportunity_roles", "departments"
   add_foreign_key "opportunity_roles", "opportunities"
   add_foreign_key "reimbursements_actual_allocations", "reimbursements_budgets", column: "budget_id"
@@ -1340,12 +1376,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_212300) do
   add_foreign_key "reimbursements_notification_logs", "reimbursements_cost_centres", column: "cost_centre_id"
   add_foreign_key "reimbursements_owner_endorsements", "users", column: "overridden_by_id"
   add_foreign_key "reimbursements_payment_details", "reimbursements_people", column: "person_id"
+  add_foreign_key "reviews", "events"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "team_members", "users"
   add_foreign_key "users", "reimbursements_cost_centres", on_delete: :nullify
   add_foreign_key "users", "reimbursements_people"
 end

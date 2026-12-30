@@ -7,12 +7,12 @@
 #  apply_url         :string(255)
 #  approved          :boolean
 #  author            :string(255)
-#  compensation_type :integer          default(4), not null
+#  compensation_type :integer          default("tbc"), not null
 #  contact_email     :string(255)
 #  dates             :string(255)
 #  description       :text(16777215)
-#  email_visibility  :integer          default(0), not null
-#  experience_level  :integer          default(0), not null
+#  email_visibility  :integer          default("no_one"), not null
+#  experience_level  :integer          default("any"), not null
 #  expiry_date       :date
 #  location          :string(255)
 #  project           :string(255)
@@ -34,7 +34,9 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (approver_id => users.id) ON DELETE => nullify
 #  fk_rails_...  (company_id => companies.id)
+#  fk_rails_...  (creator_id => users.id) ON DELETE => nullify
 #
 class Opportunity < ApplicationRecord
   validates :title, :contact_email, :project, :author, :apply_url, :submitter_name, :submitter_email,
@@ -76,10 +78,12 @@ class Opportunity < ApplicationRecord
   validates :expiry_date, presence: true
   validates :contact_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :submitter_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
-  validate :creator_or_submitter
+  # Deleting an account clears creator_id, and its postings must still approve, close and edit.
+  validate :creator_or_submitter, if: -> { new_record? || creator_id_changed? || submitter_name_changed? || submitter_email_changed? }
   validate :has_display_title
 
   normalizes :title, with: ->(title) { title&.strip }
+  normalizes :submitter_name, :submitter_email, with: ->(value) { value.strip.presence }
 
   # If you update this, you must also update the active? method and the permission somewhere at the top of ability.rb.
   # You might also have to update the opportunities helper.
@@ -113,7 +117,7 @@ class Opportunity < ApplicationRecord
   end
 
   def external?
-    creator_id.nil?
+    creator_id.nil? && submitter_name.present?
   end
 
   def on_behalf_of?
@@ -122,7 +126,7 @@ class Opportunity < ApplicationRecord
 
   def attribution_label(viewer = nil, include_submitter_email: false)
     return submitter_name if external?
-    return creator&.name(viewer) unless on_behalf_of?
+    return creator&.name(viewer) || "Unknown" unless on_behalf_of?
 
     email = " (#{submitter_email})" if include_submitter_email && submitter_email.present?
     "#{creator&.name(viewer)}, on behalf of #{submitter_name}#{email}"

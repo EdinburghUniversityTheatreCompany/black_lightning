@@ -16,6 +16,10 @@
 #
 #  index_admin_feedbacks_on_show_id  (show_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (show_id => events.id)
+#
 class Admin::Feedback < ApplicationRecord
   # Length validations enforcing database column limits
   validates :body, length: { maximum: 16777215 }

@@ -23,9 +23,15 @@
 #  index_admin_staffing_jobs_on_staffable_type    (staffable_type)
 #  index_admin_staffing_jobs_on_user_id           (user_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id)
+#
 class Admin::StaffingJob < ApplicationRecord
   validates :name, :staffable_type, length: { maximum: 255 }
   validates :name, presence: true
+  # The staffing forms can name an account that was deleted or merged while they were open.
+  validates :user, presence: { message: "no longer exists" }, if: -> { user_id_changed? && user_id.present? }
 
   scope :pending_reminder, -> { where(reminder_sent_at: nil).where.not(user: nil) }
   # we assume unassociated means "not associated with debt, and debt-counting" because otherwise

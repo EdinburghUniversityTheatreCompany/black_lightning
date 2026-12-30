@@ -11,6 +11,10 @@
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
+# Indexes
+#
+#  index_admin_proposals_call_question_templates_on_name  (name) UNIQUE
+#
 class Admin::Proposals::CallQuestionTemplate < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, length: { maximum: 255 }

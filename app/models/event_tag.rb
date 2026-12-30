@@ -14,6 +14,7 @@
 #
 # Indexes
 #
+#  index_event_tags_on_name      (name) UNIQUE
 #  index_event_tags_on_ordering  (ordering)
 #
 class EventTag < ApplicationRecord

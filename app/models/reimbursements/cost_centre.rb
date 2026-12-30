@@ -29,7 +29,10 @@
 #
 # Indexes
 #
-#  index_reimbursements_cost_centres_on_key  (key) UNIQUE
+#  index_reimbursements_cost_centres_on_eusa_code        (eusa_code) UNIQUE
+#  index_reimbursements_cost_centres_on_key              (key) UNIQUE
+#  index_reimbursements_cost_centres_on_receive_mailbox  (receive_mailbox) UNIQUE
+#  index_reimbursements_cost_centres_on_send_mailbox     (send_mailbox) UNIQUE
 #
 module Reimbursements
   ##

@@ -11,6 +11,10 @@
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
+# Indexes
+#
+#  index_admin_questionnaires_questionnaire_templates_on_name  (name) UNIQUE
+#
 class Admin::Questionnaires::QuestionnaireTemplate < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, length: { maximum: 255 }

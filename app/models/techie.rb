@@ -12,6 +12,10 @@
 #  created_at :datetime         not null
 #  updated_at :datetime         not null
 #
+# Indexes
+#
+#  index_techies_on_name  (name) UNIQUE
+#
 class Techie < ApplicationRecord
   validates :name, length: { maximum: 255 }
   validates :name, presence: true, uniqueness: { case_sensitive: false }

@@ -64,6 +64,20 @@ class UserAbsorbTest < ActiveSupport::TestCase
     assert_equal 1, result[:transferred][:staffing_debts]
   end
 
+  test "absorb moves what the source wrote, approved and reported" do
+    news = FactoryBot.create(:news, author: @source_user)
+    opportunity = FactoryBot.create(:opportunity, creator: @source_user, approver: @source_user)
+    mail = FactoryBot.create(:draft_mass_mail, sender: @source_user)
+    report = FactoryBot.create(:fault_report, reported_by: @source_user, fixed_by: @source_user)
+
+    result = @target_user.absorb(@source_user)
+
+    assert result[:success], result[:errors].inspect
+    owners = [ news.reload.author_id, *opportunity.reload.values_at(:creator_id, :approver_id), mail.reload.sender_id,
+               *report.reload.values_at(:reported_by_id, :fixed_by_id) ]
+    assert_equal [ @target_user.id ], owners.uniq
+  end
+
   test "absorb unions roles without duplicating them and never transfers Admin" do
     @source_user.join_group(:admin)
     @source_user.join_group(:committee)

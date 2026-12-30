@@ -64,7 +64,8 @@ class Admin::Questionnaires::QuestionnairesControllerTest < ActionController::Te
   end
 
   test "should not get new when there are no future shows" do
-    Event.all.delete_all
+    Admin::Questionnaires::Questionnaire.delete_all
+    Event.delete_all
 
     assert_empty Event.all
 

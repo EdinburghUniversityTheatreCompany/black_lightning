@@ -22,6 +22,10 @@
 #  index_admin_answers_on_answerable_type_and_answerable_id  (answerable_type,answerable_id)
 #  index_admin_proposals_answers_on_question_id              (question_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (question_id => admin_questions.id)
+#
 class Admin::Answer < ApplicationRecord
   # Paperclip's metadata, unused since the files moved to ActiveStorage. A later deploy drops them.
   self.ignored_columns += %w[file_content_type file_file_name file_file_size file_updated_at]

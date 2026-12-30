@@ -141,6 +141,8 @@ class User < ApplicationRecord
   has_many :admin_staffing_debts, class_name: "Admin::StaffingDebt", dependent: :restrict_with_error
   has_many :admin_debt_notifications, class_name: "Admin::DebtNotification", dependent: :destroy
   has_many :maintenance_credits, class_name: "MaintenanceCredit", dependent: :restrict_with_error
+  # The news pages print the author's name, so an article cannot lose its author.
+  has_many :news, foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_error
 
   has_many :group_licences, dependent: :destroy
   has_many :groups, -> { merge(GroupLicence.active) }, through: :group_licences
@@ -522,6 +524,8 @@ class User < ApplicationRecord
 
       transferred[:maintenance_credits] = source_user.maintenance_credits.update_all(user_id: id)
 
+      transfer_authorship_from(source_user)
+
       source_user.group_licences.each do |licence|
         # Never absorb Admin. Stopping non-admins absorbing admins belongs in CanCanCan.
         next if licence.group.name == "Admin"
@@ -725,6 +729,14 @@ class User < ApplicationRecord
   end
 
   private
+
+  # News would block the source's deletion; the rest would lose their name with it.
+  def transfer_authorship_from(source_user)
+    { News => %i[author_id], Opportunity => %i[creator_id approver_id], MassMail => %i[sender_id],
+      FaultReport => %i[reported_by_id fixed_by_id] }.each do |model, columns|
+      columns.each { |column| model.where(column => source_user.id).update_all(column => id) }
+    end
+  end
 
   # Future debts, plus past ones still unfulfilled, soonest first.
   def reallocatable(debts, link)

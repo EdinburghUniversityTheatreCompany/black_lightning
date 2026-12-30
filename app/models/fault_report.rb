@@ -20,6 +20,11 @@
 #  index_fault_reports_on_severity        (severity)
 #  index_fault_reports_on_status          (status)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (fixed_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (reported_by_id => users.id) ON DELETE => nullify
+#
 class FaultReport < ApplicationRecord
   validates :item, length: { maximum: 255 }
   validates :description, length: { maximum: 16777215 }

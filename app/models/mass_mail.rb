@@ -16,6 +16,10 @@
 #
 #  index_mass_mails_on_sender_id  (sender_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (sender_id => users.id) ON DELETE => nullify
+#
 class MassMail < ApplicationRecord
   validates :subject, length: { maximum: 255 }
   validates :body, length: { maximum: 16777215 }

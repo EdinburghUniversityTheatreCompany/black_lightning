@@ -32,6 +32,7 @@ class Venue < ApplicationRecord
   validates :name, :description, presence: true
 
   has_many :shows
+  has_many :events, dependent: :restrict_with_error
   has_many :pictures, as: :gallery
 
   accepts_nested_attributes_for :pictures, reject_if: :all_blank, allow_destroy: true

@@ -25,6 +25,8 @@
 # Foreign Keys
 #
 #  fk_rails_...  (maintenance_credit_id => maintenance_credits.id)
+#  fk_rails_...  (show_id => events.id)
+#  fk_rails_...  (user_id => users.id)
 #
 class Admin::MaintenanceDebt < ApplicationRecord
   belongs_to :user

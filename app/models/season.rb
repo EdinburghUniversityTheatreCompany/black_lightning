@@ -50,12 +50,14 @@
 #  index_events_on_end_date_and_is_public  (end_date,is_public)
 #  index_events_on_proposal_id             (proposal_id)
 #  index_events_on_season_id               (season_id)
+#  index_events_on_slug                    (slug) UNIQUE
 #  index_events_on_venue_id                (venue_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (company_id => companies.id)
 #  fk_rails_...  (proposal_id => admin_proposals_proposals.id)
+#  fk_rails_...  (venue_id => venues.id)
 #
 class Season < Event
   OCCURRENCE_LABEL = "Opening time".freeze

@@ -7,7 +7,7 @@
 #  expired_at :datetime
 #  reason     :text(255)
 #  started_at :datetime
-#  status     :integer          default(0), not null
+#  status     :integer          default("active"), not null
 #  created_at :datetime         not null
 #  group_id   :integer
 #  user_id    :integer
@@ -20,6 +20,11 @@
 #  index_group_licences_on_created_at              (created_at)
 #  index_group_licences_on_group_id                (group_id)
 #  index_group_licences_on_user_id_and_group_id    (user_id,group_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (group_id => groups.id)
+#  fk_rails_...  (user_id => users.id)
 #
 class GroupLicence < ApplicationRecord
     validates :reason, length: { maximum: 255 }, allow_nil: true

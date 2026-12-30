@@ -16,6 +16,10 @@
 #
 #  index_admin_questionnaires_questionnaires_on_event_id  (event_id)
 #
+# Foreign Keys
+#
+#  fk_rails_...  (event_id => events.id)
+#
 class Admin::Questionnaires::Questionnaire < ApplicationRecord
   # Length validations enforcing database column limits
   validates :name, length: { maximum: 255 }
