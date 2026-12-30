@@ -80,7 +80,7 @@ class Admin::MembershipImportsController < AdminController
       results[:created] += 1
     when /\Amerge_(\d+)\z/
       # a candidate picked from a multi-candidate fuzzy match
-      user = User.find_by(id: $1.to_i)
+      user = User.find_by(id: item["existing_user_ids"].to_a & [ $1.to_i ])
       return results[:errors] << "User not found for merge" unless user
 
       fill_blanks(user, row, names: true)
@@ -106,7 +106,8 @@ class Admin::MembershipImportsController < AdminController
 
   # One update per attribute, so a failing write (an email already taken) does not block the rest.
   def fill_blanks(user, row, names: false)
-    user.update(email: row[:email]) if row[:email].present? && user.email.match?(/\Aunknown_.*@bedlamtheatre\.co\.uk\z/)
+    # Setting an admin's email hands over the account; absorb is what this screen is gated on.
+    user.update(email: row[:email]) if row[:email].present? && can?(:absorb, user) && user.email.match?(/\Aunknown_.*@bedlamtheatre\.co\.uk\z/)
 
     (%i[student_id associate_id] + (names ? %i[first_name last_name] : [])).each do |attribute|
       user.update(attribute => row[attribute]) if row[attribute].present? && user[attribute].blank?

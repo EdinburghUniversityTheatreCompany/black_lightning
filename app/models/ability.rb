@@ -165,6 +165,7 @@ class Ability
     # Changing an admin's email or password, or merging them away, takes over their account.
     admin_ids = User.in_group("Admin").pluck(:id)
     cannot %I[update delete absorb], User, id: admin_ids if admin_ids.any?
+    cannot %I[create update revoke restore], GroupLicence, group: { name: "Admin" }
 
     proposal_permissions user
 

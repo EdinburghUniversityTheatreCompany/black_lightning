@@ -59,6 +59,14 @@ class Group < ApplicationRecord
     HARDCODED_NAMES.any? { |hardcoded| hardcoded.casecmp?(name.to_s.strip) }
   end
 
+  # Asks MySQL, as .resolve does: its collation also matches "Ádmin" to "Admin".
+  def self.resolves_as_hardcoded?(name)
+    HARDCODED_NAMES.any? do |hardcoded|
+      sql = sanitize_sql([ "SELECT :name COLLATE utf8mb4_unicode_ci LIKE :hardcoded", { name: name.to_s, hardcoded: hardcoded } ])
+      connection.select_value(sql) == 1
+    end
+  end
+
   def self.resolve(group)
     if group.is_a? String
       group = Group.where("LOWER(name) LIKE ?", "#{group.downcase}").first
@@ -117,7 +125,13 @@ class Group < ApplicationRecord
   end
 
   def name_not_hardcoded
-    errors.add(:name, "is hardcoded and cannot be altered") if Group.hardcoded_name?(name_was) && !name.to_s.casecmp?(name_was.to_s)
+    return if new_record? || name.to_s.casecmp?(name_was.to_s)
+
+    if Group.hardcoded_name?(name_was)
+      errors.add(:name, "is hardcoded and cannot be altered")
+    elsif Group.resolves_as_hardcoded?(name)
+      errors.add(:name, "is reserved for a group the site itself uses")
+    end
   end
 
   def trained_group?
