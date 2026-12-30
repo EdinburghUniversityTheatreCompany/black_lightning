@@ -8,5 +8,7 @@ Rails.application.config.filter_parameters += [
   # Bank details submitted as raw params by the reimbursements portal
   # (PeopleController#save_bank_details, ExpenseEditsController#update_attrs) —
   # partial matching also covers sort_code_override/account_number_override.
-  :sort_code, :account_number
+  :sort_code, :account_number, :iban, :bic, :payee_name,
+  # A pasted sheet holds claims, people and ledger rows.
+  :pasted_text, :paste_data
 ]
