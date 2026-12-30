@@ -24,6 +24,7 @@
 #
 #  index_admin_editable_blocks_on_name      (name) UNIQUE
 #  index_admin_editable_blocks_on_ordering  (ordering)
+#  index_admin_editable_blocks_on_url       (url) UNIQUE
 #
 class Admin::EditableBlock < ApplicationRecord
   validates :name, length: { maximum: 255 }
@@ -41,7 +42,7 @@ class Admin::EditableBlock < ApplicationRecord
   validates :url, uniqueness: { case_sensitive: false }, if: :url?
 
   normalizes :name, with: ->(name) { name&.strip }
-  normalizes :url, with: ->(url) { url&.downcase }
+  normalizes :url, with: ->(url) { url.downcase.presence }
 
   after_commit :clear_navbar_cache
 

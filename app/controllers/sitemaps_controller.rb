@@ -43,7 +43,7 @@ class SitemapsController < ApplicationController
 
     entries = fixed.map { |url| { loc: url } }
 
-    entries + capped(Admin::EditableBlock.where(admin_page: false).where.not(url: [ nil, "" ])) do |block|
+    entries + capped(Admin::EditableBlock.where(admin_page: false).where.not(url: nil)) do |block|
       { loc: "#{root_url.chomp('/')}/#{block.url}", lastmod: block.updated_at }
     end
   end

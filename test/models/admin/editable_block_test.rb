@@ -44,6 +44,15 @@ class Admin::EditableBlockTest < ActiveSupport::TestCase
     assert_equal "about/team", block.url
   end
 
+  test "blocks without a url store none, and a url is used once even past the validation" do
+    first, second = [ "", " " ].map { |url| FactoryBot.create(:editable_block, url: url) }
+
+    assert_equal [ nil, nil ], [ first, second ].map { |block| block.reload.url }
+
+    first.update!(url: "about/team")
+    assert_raises(ActiveRecord::RecordNotUnique) { second.update_column(:url, "about/team") }
+  end
+
   test "moving or unlinking a block clears the navbar cache of its old section" do
     block = FactoryBot.create(:editable_block, url: "about/team")
 
