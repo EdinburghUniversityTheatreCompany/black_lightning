@@ -206,19 +206,19 @@ class Ability
     end
 
     # Last, so no rule above can hand it back.
-    protect_admins
+    protect_admins(user)
   end
 
   # Only an admin may change who is one: the group, its licences, and the accounts holding one
   # (setting an admin's email or merging them away takes over the account), future licences included.
-  def protect_admins
+  def protect_admins(user)
     admin_group = Group.resolve("Admin")
     return if admin_group.nil?
 
     cannot %I[update delete archive purge_revoke purge_expire add_user], Group, id: admin_group.id
     cannot %I[create update delete revoke restore], GroupLicence, group_id: admin_group.id
 
-    holder_ids = admin_group.licences.where(status: :active).where("expired_at IS NULL OR expired_at > ?", Time.current).pluck(:user_id)
+    holder_ids = admin_group.licences.where(status: :active).where("expired_at IS NULL OR expired_at > ?", Time.current).pluck(:user_id) - [ user.id ]
     cannot %I[update delete absorb], User, id: holder_ids if holder_ids.any?
   end
 

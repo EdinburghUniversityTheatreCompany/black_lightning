@@ -83,6 +83,13 @@ class PrivilegeEscalationTest < ActionDispatch::IntegrationTest
     assert ability.cannot?(:revoke, GroupLicence.find_by(group: groups(:admin), user: users(:admin)))
   end
 
+  test "someone whose Admin licence starts later can still edit their own account" do
+    future_admin = FactoryBot.create(:member)
+    GroupLicence.create!(group: groups(:admin), user: future_admin, started_at: 1.day.from_now)
+
+    assert Ability.new(User.find(future_admin.id)).can?(:update, future_admin)
+  end
+
   test "a membership import cannot merge a row into a user it did not offer, nor set an admin's email" do
     importer = FactoryBot.create(:committee)
     group = Group.create!(name: "User Editors")
