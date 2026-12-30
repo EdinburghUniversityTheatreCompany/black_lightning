@@ -120,6 +120,18 @@ module Admin
       assert_equal hidden.record_id, @expense.reload.budget_record_id
     end
 
+    test "create refuses a claim whose payee another account holds" do
+      users(:member_with_phone_number).update_column(:reimbursements_person_id, @person.id)
+      sign_in @user
+
+      assert_no_difference "::Reimbursements::Expense.count" do
+        post :create, params: { reimbursements_expense_form: valid_form_params }
+      end
+
+      assert_response :unprocessable_entity
+      assert_select "li", text: /belongs to another account/
+    end
+
     test "create refuses a budget from a centre hidden from submitters" do
       sign_in @user
       params = valid_form_params.merge(budget_record_id: hidden_centre_budget.record_id)

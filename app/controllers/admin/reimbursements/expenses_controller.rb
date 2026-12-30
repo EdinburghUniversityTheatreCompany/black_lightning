@@ -26,6 +26,9 @@ module Admin
         person = person_link.ensure_person!(current_user)
         expense = store.create_expense!(@form.create_attrs(person.record_id))
         redirect_with_attachment_result(expense.record_id, created_notice)
+      rescue ::Reimbursements::PersonLink::PayeeTakenError => e
+        @form.errors.add(:base, e.message)
+        render_form(:new, "New Expense")
       rescue ::Reimbursements::DatabaseStore::BudgetGoneError
         # The budget went between the form-level check and the insert.
         @form.errors.add(:budget_record_id, ::Reimbursements::ExpenseForm::BUDGET_GONE)

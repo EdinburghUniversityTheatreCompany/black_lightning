@@ -1059,6 +1059,10 @@ receipts on ActiveStorage). Airtable is gone (no `REIMBURSEMENTS_BACKEND` switch
   claim's IBAN; the BIC shows in full). Disclosure, not access control: the full value is in the
   markup, and everyone on those screens may see it. The People registry's editable fields hold real
   values as `type="password"` toggled to text, or someone saves `****4958` as an account number.
+- **A payee has one account** (unique `users.reimbursements_person_id`). An email match that another
+  account holds is no match (`Person#held_by_another?`): `PersonLink#ensure_person!` raises
+  `PayeeTakenError`, which every caller shows as a form error, and deleting the second account
+  leaves the holder's bank details. Merging the accounts (`User#absorb`) moves the payee.
 - **Finance registers a payee from a user account and collects no bank details**
   (`PeopleController#new/#create`): a budget owner may never claim (`BudgetOwner` needs no user),
   so "Unverified, no modulus badge" is correct. Don't add a bank-details step. It checks

@@ -59,7 +59,7 @@ module Reimbursements
       return handle_automated_sender(message) if automated_sender?(message)
 
       person = store.person_by_email(message.from_address)
-      return handle_unknown_sender(message) if person.nil?
+      return handle_unknown_sender(message) if person.nil? || sent_by_another_account?(message, person)
       return handle_rate_limited_sender(message) if sender_over_daily_limit?(message)
 
       receipts = usable_receipts(message)
@@ -72,6 +72,15 @@ module Reimbursements
       log_and_notify("Reimbursements poll failed for message #{message.id}: #{e.message}", e,
                      context: { message_id: message.id, from: message.from_address })
       # Leave the message unread; the next poll cycle retries it.
+    end
+
+    # The payee's holder changed address and someone else signed up with the old one.
+    def sent_by_another_account?(message, person)
+      # Compared as stored: find_by would turn an old sms.ed.ac.uk address into its ed.ac.uk twin.
+      return false if person.user&.email&.casecmp?(message.from_address)
+
+      sender = User.find_by(email: message.from_address)
+      sender.present? && person.held_by_another?(sender)
     end
 
     # Counted once per message id, so a message retried after a later failure does not inflate

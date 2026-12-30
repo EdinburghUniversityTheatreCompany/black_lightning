@@ -25,6 +25,10 @@ module Admin
                                             actor: current_user)
         store.update_person!(person.record_id, name: @form.name, **change.to_h)
         redirect_to admin_reimbursements_expenses_path, notice: "Payment details saved."
+      rescue ::Reimbursements::PersonLink::PayeeTakenError => e
+        @title = "My Payment Details"
+        @form.errors.add(:base, e.message)
+        render :edit, status: :unprocessable_entity
       end
 
       private

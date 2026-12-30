@@ -42,4 +42,13 @@ class UserReimbursementsErasureTest < ActiveSupport::TestCase
 
     assert_nil person.reload.payment_details
   end
+
+  test "deleting an account leaves the bank details of a payee another account holds" do
+    @user.update!(email: "moved@example.com")
+    newcomer = FactoryBot.create(:user, email: @person.email)
+
+    newcomer.destroy!
+
+    assert_predicate @person.reload.payment_details, :present?
+  end
 end

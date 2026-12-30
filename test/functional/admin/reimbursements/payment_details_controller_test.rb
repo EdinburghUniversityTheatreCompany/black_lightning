@@ -80,6 +80,18 @@ module Admin
       assert_equal created.id, other.reload.reimbursements_person_id
     end
 
+    test "a payee another account holds is refused with a reason" do
+      users(:user).update_column(:reimbursements_person_id, @person.id)
+
+      patch :update, params: {
+        reimbursements_payment_details_form: { name: "Mem Ber", sort_code: "112233", account_number: "12345678" }
+      }
+
+      assert_response :unprocessable_entity
+      assert_select "li", text: /belongs to another account/
+      assert_nil @person.reload.payment_details
+    end
+
     test "invalid input re-renders with errors" do
       patch :update, params: {
         reimbursements_payment_details_form: { name: "", sort_code: "80", account_number: "1" }

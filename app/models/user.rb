@@ -48,7 +48,7 @@
 #  index_users_on_pretix_customer_identifier     (pretix_customer_identifier) UNIQUE
 #  index_users_on_profile_completed_at           (profile_completed_at)
 #  index_users_on_reimbursements_cost_centre_id  (reimbursements_cost_centre_id)
-#  index_users_on_reimbursements_person_id       (reimbursements_person_id)
+#  index_users_on_reimbursements_person_id       (reimbursements_person_id) UNIQUE
 #  index_users_on_reset_password_token           (reset_password_token) UNIQUE
 #  index_users_on_student_id                     (student_id)
 #
@@ -124,7 +124,10 @@ class User < ApplicationRecord
   # An erasure request is served by deleting the account, so this must reach the linked payee's
   # bank details (the association above only nullifies). The payee and its claims stay as
   # financial records.
-  before_destroy :erase_reimbursements_bank_details
+  before_destroy :erase_reimbursements_bank_details, unless: :payee_moved
+
+  # Set by absorb: without its link, the merged account could match someone else's payee by email.
+  attr_accessor :payee_moved
   before_destroy { CachedDuplicate.where(user1_id: id).or(CachedDuplicate.where(user2_id: id)).delete_all }
 
   has_one :marketing_creatives_profile, class_name: "MarketingCreatives::Profile", dependent: :restrict_with_error
@@ -477,6 +480,8 @@ class User < ApplicationRecord
     }
 
     ActiveRecord::Base.transaction do
+      # Both can match by email, so before either email moves.
+      own_payee, source_payee = reimbursements_payee, source_user.reimbursements_payee
       park_source_email = -> { source_user.update_column(:email, "temp_#{SecureRandom.hex(8)}@bedlamtheatre.co.uk") }
 
       keep_from_source.each do |field|
@@ -525,6 +530,12 @@ class User < ApplicationRecord
       transferred[:maintenance_credits] = source_user.maintenance_credits.update_all(user_id: id)
 
       transfer_authorship_from(source_user)
+
+      if own_payee.nil? && source_payee
+        source_user.update_column(:reimbursements_person_id, nil)
+        source_user.payee_moved = true
+      end
+      update_column(:reimbursements_person_id, (own_payee || source_payee)&.id)
 
       source_user.group_licences.each do |licence|
         # Never absorb Admin. Stopping non-admins absorbing admins belongs in CanCanCan.
@@ -730,6 +741,14 @@ class User < ApplicationRecord
 
   private
 
+  # As PersonLink resolves it: the stored link, then an email match no other account holds.
+  protected def reimbursements_payee
+    return reimbursements_person if reimbursements_person || email.blank?
+
+    match = Reimbursements::Person.find_by(email: email)
+    match unless match&.held_by_another?(self)
+  end
+
   # News would block the source's deletion; the rest would lose their name with it.
   def transfer_authorship_from(source_user)
     { News => %i[author_id], Opportunity => %i[creator_id approver_id], MassMail => %i[sender_id],
@@ -756,11 +775,8 @@ class User < ApplicationRecord
     end
   end
 
-  # PersonLink resolves a payee by the stored link, then by email, so erasure must follow both.
   def erase_reimbursements_bank_details
-    person = reimbursements_person ||
-             Reimbursements::Person.find_by(email: email.to_s.presence)
-    person&.payment_details&.destroy!
+    reimbursements_payee&.payment_details&.destroy!
   end
 
   def ensure_profile_completion_salt

@@ -320,6 +320,19 @@ module Admin
       assert_equal existing.id, chosen.reload.reimbursements_person_id
     end
 
+    test "create refuses an account whose email names a payee another account holds" do
+      sign_in @user
+      chosen = users(:user)
+      existing = create_reimbursements_person(name: "Cyclops Cat", email: chosen.email)
+      users(:member).update_column(:reimbursements_person_id, existing.id)
+
+      post :create, params: { user_id: chosen.id }
+
+      assert_response :unprocessable_entity
+      assert_match(/belongs to another account/, response.body)
+      assert_nil chosen.reload.reimbursements_person_id
+    end
+
     test "create with no or an unknown user re-renders the form and writes nothing" do
       sign_in @user
 

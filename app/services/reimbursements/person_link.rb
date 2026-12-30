@@ -2,7 +2,16 @@ module Reimbursements
   ##
   # Resolves a user to their payee (People) record: the stored link
   # (users.reimbursements_person_id), then email match (remembered), else creates one.
+  # A payee has one account: an email match another account holds is no match.
   class PersonLink
+    # Not solved with a second payee: Person's email is unique, and finance pays by it.
+    class PayeeTakenError < StandardError
+      def initialize(email)
+        super("The payee record for #{email} belongs to another account. " \
+              "Contact the IT Subcommittee at it@bedlamtheatre.co.uk to have it moved.")
+      end
+    end
+
     def initialize(store:)
       @store = store
     end
@@ -15,7 +24,9 @@ module Reimbursements
       end
 
       match = @store.person_by_email(user.email)
-      remember!(user, match) if match
+      return if match.nil? || match.held_by_another?(user)
+
+      remember!(user, match)
       match
     end
 
@@ -26,6 +37,8 @@ module Reimbursements
     private
 
     def create_person(user)
+      raise PayeeTakenError, user.email if @store.person_by_email(user.email)
+
       person = @store.create_person!(name: user.full_name.presence || user.email, email: user.email)
       remember!(user, person)
       person

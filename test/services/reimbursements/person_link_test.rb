@@ -34,6 +34,23 @@ module Reimbursements
       assert_nil PersonLink.new(store: DatabaseStore.new).person_for(users(:user))
     end
 
+    test "a payee another account holds is refused, not shared or duplicated" do
+      holder, newcomer = users(:member, :user)
+      # The holder has since changed address, and the newcomer signed up with the old one.
+      payee = Person.create!(name: "Pat", email: newcomer.email)
+      holder.update_column(:reimbursements_person_id, payee.id)
+      link = PersonLink.new(store: DatabaseStore.new)
+
+      assert_nil link.person_for(newcomer)
+      assert_no_difference -> { Person.count } do
+        error = assert_raises(PersonLink::PayeeTakenError) { link.ensure_person!(newcomer) }
+        assert_includes error.message, "belongs to another account"
+      end
+      assert_nil newcomer.reload.reimbursements_person_id
+      assert_equal payee.id, link.person_for(holder).id
+      assert_raises(ActiveRecord::RecordNotUnique) { newcomer.update_column(:reimbursements_person_id, payee.id) }
+    end
+
     # The stored FK is a HINT: when its row is gone, person_for falls through to the
     # email match and rewrites it, or the next submission mints a SECOND payee with
     # no bank details. Unreachable in-app (real FK plus dependent: :nullify), so it

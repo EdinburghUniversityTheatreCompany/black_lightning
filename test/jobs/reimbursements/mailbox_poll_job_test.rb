@@ -104,6 +104,34 @@ module Reimbursements
       assert_equal 0, Expense.count
     end
 
+    test "a receipt goes to the payee's own account, not one that took over its old address" do
+      setup_job(messages: [ inbound_message(id: "msg1"), inbound_message(id: "msg2") ],
+                attachments: { "msg1" => [ PDF_ATTACHMENT ], "msg2" => [ PDF_ATTACHMENT ] })
+      holder = FactoryBot.create(:user, email: "moved@example.com")
+      holder.update_column(:reimbursements_person_id, @person.id)
+
+      MailboxPollJob.perform_now
+      assert_equal 2, @person.expenses.count, "no other account has the address"
+
+      FactoryBot.create(:user, email: "pat@example.com")
+      @mailbox.reads.clear
+      assert_no_difference(-> { Expense.count }) { MailboxPollJob.perform_now }
+      assert_match(/isn't in our submitter list/, @mailbox.replies.last.last)
+    end
+
+    # Lookups turn sms.ed.ac.uk into ed.ac.uk, but older accounts still store the first.
+    test "a holder on an old sms address is not mistaken for the account on its ed.ac.uk twin" do
+      setup_job(messages: [ inbound_message(from: "s1234567@sms.ed.ac.uk") ], attachments: { "msg1" => [ PDF_ATTACHMENT ] })
+      @person.update!(email: "s1234567@sms.ed.ac.uk")
+      holder = FactoryBot.create(:user)
+      User.where(id: holder.id).update_all([ "email = ?, reimbursements_person_id = ?", "s1234567@sms.ed.ac.uk", @person.id ])
+      FactoryBot.create(:user, email: "s1234567@ed.ac.uk")
+
+      MailboxPollJob.perform_now
+
+      assert_equal 1, @person.expenses.count
+    end
+
     # The reply names the cost centre whose mailbox the message arrived on, not the Fringe's.
     test "the automated reply names the cost centre whose mailbox it came from" do
       termtime = create_second_reimbursements_cost_centre

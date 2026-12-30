@@ -13,6 +13,54 @@ class UserAbsorbTest < ActiveSupport::TestCase
     assert_includes result[:errors], "Cannot merge user into itself"
   end
 
+  test "absorb takes the source's payee, bank details and all, unless the target has its own" do
+    payee = Reimbursements::Person.create!(name: "Pat", email: @target_user.email)
+    payee.create_payment_details!(sort_code: "08-99-99", account_number: "66374958")
+    @source_user.update_column(:reimbursements_person_id, payee.id)
+
+    result = @target_user.absorb(@source_user)
+
+    assert result[:success], result[:errors].inspect
+    assert_equal payee, @target_user.reload.reimbursements_person
+    assert_predicate payee.reload.payment_details, :present?
+
+    other = FactoryBot.create(:member)
+    other.update_column(:reimbursements_person_id, Reimbursements::Person.create!(name: "Other", email: other.email).id)
+    @target_user.absorb(other)
+    assert_equal payee, @target_user.reload.reimbursements_person
+  end
+
+  def payee_with_bank_details(email, holder: nil)
+    Reimbursements::Person.create!(name: "Pat", email: email).tap do |payee|
+      payee.create_payment_details!(sort_code: "08-99-99", account_number: "66374958")
+      holder&.update_column(:reimbursements_person_id, payee.id)
+    end
+  end
+
+  test "absorb keeps the target's own unlinked payee when it takes the source's email" do
+    own = payee_with_bank_details(@target_user.email)
+    payee_with_bank_details(@source_user.email, holder: @source_user)
+
+    assert @target_user.absorb(@source_user, keep_from_source: [ "email" ])[:success]
+
+    assert_equal own, @target_user.reload.reimbursements_person
+  end
+
+  test "absorb moves the source's payee and erases no other, whichever email is kept" do
+    [ [], [ "email" ] ].each do |kept|
+      target, source = FactoryBot.create_list(:member, 2)
+      moved = payee_with_bank_details("old-#{kept.size}@example.com", holder: source)
+      bystander = payee_with_bank_details(source.email)
+
+      assert target.absorb(source, keep_from_source: kept)[:success]
+
+      assert_equal "old-#{kept.size}@example.com", moved.reload.email
+      assert_no_match(/\Atemp_/, source.email) if kept.empty? # the deletion's history keeps the address
+      assert_equal moved, target.reload.reimbursements_person, "kept #{kept}"
+      [ moved, bystander ].each { |payee| assert_predicate payee.reload.payment_details, :present?, "kept #{kept}" }
+    end
+  end
+
   test "absorb returns error when source user is nil" do
     result = @target_user.absorb(nil)
 

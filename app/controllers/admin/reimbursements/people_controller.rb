@@ -41,6 +41,10 @@ module Admin
         redirect_to admin_reimbursements_people_path,
                     notice: "#{person.name} is now in the registry. They can be given a budget " \
                             "to own; bank details are only needed if they claim."
+      rescue ::Reimbursements::PersonLink::PayeeTakenError => e
+        @title = "Register a person"
+        @error = e.message
+        render :new, status: :unprocessable_entity
       end
 
       def update

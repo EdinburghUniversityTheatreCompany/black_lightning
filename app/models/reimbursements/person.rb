@@ -51,6 +51,9 @@ module Reimbursements
       sort_code.present? && account_number.present?
     end
 
+    # +account+ can match on email alone, after the holder changed address.
+    def held_by_another?(account) = user.present? && user != account
+
     # What to write when +actor+ saves this pair, or nil if it is the one already
     # stored. A change resets Verified (it only means something for the details
     # that were checked) and appends an audit line with BOTH values masked (as in
