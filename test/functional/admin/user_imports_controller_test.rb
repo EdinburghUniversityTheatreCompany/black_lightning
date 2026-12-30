@@ -37,10 +37,12 @@ class Admin::UserImportsControllerTest < ActionController::TestCase
   end
 
   test "preview shows a section for every bucket, each row with its decision" do
+    # jscpd:ignore-start: the same people as the show crew import test, sorted into other buckets
     FactoryBot.create(:user, first_name: "Ian", last_name: "Qbyid", student_id: "s1000002")
     FactoryBot.create(:user, first_name: "Emma", last_name: "Qbyemail", email: "emma.q@example.com")
     alex = FactoryBot.create(:user, first_name: "Alex", last_name: "Qzarquon", student_id: "s1000004")
     alexander = FactoryBot.create(:user, first_name: "Alexander", last_name: "Qzarquon")
+    # jscpd:ignore-end
     recent_show = FactoryBot.create(:show, start_date: Date.current)
     [ alex, alexander ].each { |user| recent_show.team_members.create!(user: user, position: "Crew") }
 
