@@ -29,8 +29,10 @@ class FaultReport < ApplicationRecord
   validates :item, length: { maximum: 255 }
   validates :description, length: { maximum: 16777215 }
   validates :item, :description, presence: true
+  # Deleting an account clears reported_by_id, and its reports must still change status.
+  validates :reported_by, presence: true, if: -> { new_record? || reported_by_id_changed? }
 
-  belongs_to :reported_by,  class_name: "User"
+  belongs_to :reported_by,  class_name: "User", optional: true
   belongs_to :fixed_by,     class_name: "User", optional: true
 
   normalizes :item, with: ->(item) { item&.strip }

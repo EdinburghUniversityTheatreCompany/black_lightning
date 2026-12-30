@@ -57,16 +57,42 @@ class ConstraintErrorsTest < ActionDispatch::IntegrationTest
   end
 
   test "an opportunity whose creator's account is gone can still be edited" do
-    creator = FactoryBot.create(:user)
-    opportunity = FactoryBot.create(:opportunity, creator: creator)
-    creator.destroy!
+    # Older rows hold "" for the submitter, newer ones NULL.
+    [ nil, "" ].each do |stored|
+      creator = FactoryBot.create(:user)
+      opportunity = FactoryBot.create(:opportunity, creator: creator)
+      Opportunity.where(id: opportunity.id).update_all([ "submitter_name = ?, submitter_email = ?", stored, stored ])
+      creator.destroy!
 
-    patch admin_opportunity_path(opportunity), params: {
-      opportunity: { location: "Bristo Place", creator_id: "", submitter_name: "", submitter_email: "" }
-    }
+      patch admin_opportunity_path(opportunity), params: {
+        opportunity: { location: "Bristo Place", creator_id: "", submitter_name: "", submitter_email: "" }
+      }
 
-    assert_redirected_to admin_opportunity_path(opportunity)
-    assert_equal "Bristo Place", opportunity.reload.location
+      assert_redirected_to admin_opportunity_path(opportunity), "stored as #{stored.inspect}"
+      assert_equal "Bristo Place", opportunity.reload.location
+    end
+  end
+
+  test "a fault report whose reporter's account is gone can still change status" do
+    reporter = FactoryBot.create(:user)
+    report = FactoryBot.create(:fault_report, reported_by: reporter, status: :reported)
+    reporter.destroy!
+
+    patch admin_fault_report_path(report), params: { fault_report: { status: "completed", reported_by_id: "" } }
+
+    assert_redirected_to admin_fault_report_path(report)
+    assert_predicate report.reload, :completed?
+  end
+
+  test "a fault report keeps a reporter" do
+    post admin_fault_reports_path, params: { fault_report: { item: "Kettle", description: "Leaks" } }
+    report = FaultReport.find_by!(item: "Kettle")
+    assert_equal users(:admin), report.reported_by
+
+    patch admin_fault_report_path(report), params: { fault_report: { reported_by_id: "" } }
+
+    assert_response :unprocessable_entity
+    assert_equal users(:admin), report.reload.reported_by
   end
 
   test "the public opportunity form prints an error that belongs to no field" do

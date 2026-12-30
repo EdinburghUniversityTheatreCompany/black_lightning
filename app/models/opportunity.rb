@@ -79,7 +79,7 @@ class Opportunity < ApplicationRecord
   validates :contact_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :submitter_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   # Deleting an account clears creator_id, and its postings must still approve, close and edit.
-  validate :creator_or_submitter, if: -> { new_record? || creator_id_changed? || submitter_name_changed? || submitter_email_changed? }
+  validate :creator_or_submitter, if: :attribution_edited?
   validate :has_display_title
 
   normalizes :title, with: ->(title) { title&.strip }
@@ -194,6 +194,11 @@ class Opportunity < ApplicationRecord
   def cleanup_orphaned_company
     return unless company&.reviewed == false
     company.destroy if company.opportunities.none? && company.events.none?
+  end
+
+  # Older rows hold "" for the submitter, which a form post turns into nil: that is no edit.
+  def attribution_edited?
+    new_record? || %w[creator_id submitter_name submitter_email].any? { |name| attribute_in_database(name).presence != self[name].presence }
   end
 
   def creator_or_submitter
