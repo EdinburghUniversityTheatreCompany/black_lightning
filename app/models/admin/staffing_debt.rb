@@ -24,6 +24,7 @@
 #
 # Foreign Keys
 #
+#  fk_rails_...  (admin_staffing_job_id => admin_staffing_jobs.id) ON DELETE => nullify
 #  fk_rails_...  (show_id => events.id)
 #  fk_rails_...  (user_id => users.id)
 #

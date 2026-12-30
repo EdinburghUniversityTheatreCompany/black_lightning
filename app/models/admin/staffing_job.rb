@@ -47,7 +47,7 @@ class Admin::StaffingJob < ApplicationRecord
   belongs_to :staffing, class_name: "Admin::Staffing", foreign_key: "staffable_id", optional: true
   belongs_to :staffable, polymorphic: true
   belongs_to :user, optional: true
-  has_one :staffing_debt, class_name: "Admin::StaffingDebt", foreign_key: "admin_staffing_job_id"
+  has_one :staffing_debt, class_name: "Admin::StaffingDebt", foreign_key: "admin_staffing_job_id", dependent: :nullify
 
   after_save :send_calendar_invite_email # before associate_with_debt, whose reload clears saved_changes
   after_save :associate_with_debt

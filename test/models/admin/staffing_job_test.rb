@@ -216,6 +216,22 @@ class Admin::StaffingJobTest < ActiveSupport::TestCase
   ##
   # Calendar invite hooks
   ##
+  test "deleting a job frees its debt for the user's next job, even past the callbacks" do
+    user = FactoryBot.create(:member)
+    debt = FactoryBot.create(:staffing_debt, user: user)
+    first, second, third = FactoryBot.create_list(:staffing_job, 3, user: user)
+    assert_equal first, debt.reload.admin_staffing_job
+
+    first.reload.destroy!
+    assert_equal second, debt.reload.admin_staffing_job
+
+    Admin::StaffingJob.where(id: second.id).delete_all
+    assert_nil debt.reload.admin_staffing_job_id
+
+    user.reallocate_staffing_debts
+    assert_equal third, debt.reload.admin_staffing_job
+  end
+
   test "sends a calendar REQUEST invite when a user is assigned to a job" do
     job = FactoryBot.create(:unstaffed_staffing_job)
     user = FactoryBot.create(:user)

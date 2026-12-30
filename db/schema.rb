@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_230100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_230200) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -1312,6 +1312,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_230100) do
   add_foreign_key "admin_maintenance_debts", "users"
   add_foreign_key "admin_proposals_proposals", "admin_proposals_calls", column: "call_id"
   add_foreign_key "admin_questionnaires_questionnaires", "events"
+  add_foreign_key "admin_staffing_debts", "admin_staffing_jobs", on_delete: :nullify
   add_foreign_key "admin_staffing_debts", "events", column: "show_id"
   add_foreign_key "admin_staffing_debts", "users"
   add_foreign_key "admin_staffing_jobs", "users"
