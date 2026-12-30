@@ -1,0 +1,5 @@
+---
+ignore:
+  # rdoc: path traversal in the ri server, on Windows only. Development gem, never deployed.
+  # solargraph pins rdoc ~> 7.0 and the fix is 8.2.0: remove when it allows 8 (plans/deferred-upgrades.md).
+  - GHSA-r7hm-9qmr-qfh4
