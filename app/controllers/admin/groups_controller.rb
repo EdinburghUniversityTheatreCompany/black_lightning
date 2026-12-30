@@ -57,6 +57,10 @@ class Admin::GroupsController < AdminController
   private
 
   def permitted_params
+    # Whoever holds a group's parent can add members to it, so a manager who could nest Admin under
+    # their own group could join it.
+    return [ :name ] unless current_user.admin?
+
     [ :name, children_attributes: [ :id, :_destroy, :name ], parents_attributes: [ :id, :_destroy, :name ] ]
   end
 

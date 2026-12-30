@@ -162,6 +162,10 @@ class Ability
 
     set_permissions_based_on_grid(user)
 
+    # Changing an admin's email or password, or merging them away, takes over their account.
+    admin_ids = User.in_group("Admin").pluck(:id)
+    cannot %I[update delete absorb], User, id: admin_ids if admin_ids.any?
+
     proposal_permissions user
 
     # Producers on future shows can use the bulk debt checker
