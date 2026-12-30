@@ -51,7 +51,12 @@ module Display
       image = event.image
       return nil unless image.attached?
 
-      image.blob.metadata["palette_v2"].presence
+      metadata = image.blob.metadata
+      if !metadata.key?("palette_v2") && event.uploaded_image?
+        Display::PaletteExtractionJob.perform_later(event)
+      end
+
+      metadata["palette_v2"].presence
     end
 
     # The job path. Extracts and caches; a blob that libvips cannot decode (a
