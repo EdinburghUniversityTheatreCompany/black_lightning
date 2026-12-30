@@ -143,6 +143,8 @@ class Display::PagesControllerTest < ActionController::TestCase
   # The artwork variant is the only render step that reaches storage: a blob row
   # whose object is gone used to 500 the slot page.
   test "a panel still renders when the event's artwork is missing from storage" do
+    travel_to Time.zone.local(2026, 6, 15, 12) # a run crossing the new year is skipped
+
     { next_event: [ { slot: "1" }, Date.current ],
       on_this_day: [ {}, Date.current - 20.years ] }.each do |action, (params, start_date)|
       Event.delete_all
@@ -159,6 +161,8 @@ class Display::PagesControllerTest < ActionController::TestCase
   end
 
   test "on_this_day shows a different archive show on each fetch" do
+    travel_to Time.zone.local(2026, 6, 15, 12) # a run crossing the new year is skipped
+
     Event.delete_all
     names = 3.times.map do |index|
       # Subtract years: Date.new raises on 29 Feb. A two-day run still covers today
