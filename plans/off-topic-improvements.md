@@ -18,18 +18,17 @@ is a real schema-migration project: NOT NULL columns, booleans without a default
 validators. Each needs a count of the production rows that break it, then a backfill, then the
 constraint, then dropping the `|| true`.
 
-**Foreign keys and unique indexes were audited on 2026-12-30** and the safe ones added
-(`20261230230000`, `20261230230100`). Five wait for a data or behaviour decision:
+**Foreign keys and unique indexes were audited on 2026-12-30** and are done (the seven
+`202612302300xx` to `202612302306xx` migrations).
 
-- **`admin_staffing_debts.admin_staffing_job_id`**: debts 971, 1073 and 1175 name deleted jobs. Clear
-  the link and expire them together (clearing alone puts three people in debt), then add the key with
-  `on_delete: :nullify` and `dependent: :nullify` on `StaffingJob#staffing_debt`.
-- **`events.season_id`**: event 53 names a deleted season. Clear it, then add the key.
-- **`attachments.name`**: pairs 1096/1100, 1223/1224 and 1775/1776 share a name, and files open by
-  name. Rename one of each, refuse two same-named files in one form, then add the index.
-- **`admin_editable_blocks.url`**: 58 blocks store a blank url as `""`. Store NULL, then add the index.
-- **`users.reimbursements_person_id`**: `PersonLink` finds a payee by email, so an account that takes
-  over someone's old address is linked to their payee and claims. Refuse that, then add the index.
+Still open around `users.reimbursements_person_id`, where a payee keeps the address it was created with:
+
+- **`Person#email` does not follow `User#email`**, so claim emails and owner reminders keep going to an
+  old address, which someone else may now have. Fix: copy the new address to the linked payee when an
+  account changes its own.
+- **A payee no account is linked to goes to whoever signs up with its address**, claims and bank details
+  included. That is also how a real first visit works, so closing it needs a rule, such as finance
+  confirming the first link to a payee with claims.
 
 Leave these out; the gem will keep listing them:
 
