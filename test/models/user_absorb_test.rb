@@ -179,6 +179,7 @@ class UserAbsorbTest < ActiveSupport::TestCase
   end
 
   test "absorb copies the fields named in keep_from_source" do
+    [ @target_user, @source_user ].each(&:skip_reconfirmation!)
     @target_user.update!(first_name: "John", last_name: "Target", email: "target@example.com",
                          phone_number: "111", student_id: "s1111111", associate_id: "ASSOC111")
     @source_user.update!(first_name: "Jane", last_name: "Source", email: "source@example.com",

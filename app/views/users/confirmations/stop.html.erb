@@ -1,0 +1,8 @@
+<h2><%= @title %></h2>
+
+<p class="mb-4">
+  Someone asked to change the email address of your account to <strong><%= @user.pending_email %></strong>.
+  Stop the change to keep <strong><%= @user.email %></strong>.
+</p>
+
+<%= button_to "Stop the change", user_confirmation_path(token: params[:token]), method: :delete, class: btn_classes(:primary) %>

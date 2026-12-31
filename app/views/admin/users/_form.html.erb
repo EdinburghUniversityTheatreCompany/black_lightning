@@ -4,8 +4,14 @@
   <%= render('shared/pages/form', f: f) do %>
     <h3>User Details</h3>
 
-    <% email_hint = 'Creating an user will send them a welcome email, unless the email ends in @bedlamtheatre.co.uk' if @user.new_record? %>
-    <%= f.input :email, hint: email_hint %>
+    <% own_account = @user == current_user %>
+    <% if own_account %>
+      <p class="mb-4">Change your email or password in your <%= link_to "account settings", edit_user_registration_path %>.</p>
+    <% else %>
+      <% email_hint = 'Creating an user will send them a welcome email, unless the email ends in @bedlamtheatre.co.uk' if @user.new_record? %>
+      <% email_hint = "Waiting for them to open the link sent to #{@user.pending_email}. Saving a different email here cancels that." if @user.pending_email %>
+      <%= f.input :email, hint: email_hint %>
+    <% end %>
     <%= f.input :student_id, hint: 'Format: s1234567 (auto-extracted from @ed.ac.uk emails, or enter manually)' %>
     <%= f.input :associate_id, hint: 'Format: ASSOC123456 (for non-student members)' %>
     <%= f.input :first_name %>
@@ -13,10 +19,12 @@
     <%= f.input :phone_number %>
     <%= f.input :calendar_email, hint: "If set, calendar invites (for staffing) will be sent here instead of their main email." %>
 
-    <% password_hint = "Leave blank to generate random password" if @user.new_record? %>
+    <% unless own_account %>
+      <% password_hint = "Leave blank to generate random password" if @user.new_record? %>
 
-    <%= f.input :password, hint: password_hint %>
-    <%= f.input :password_confirmation %>
+      <%= f.input :password, hint: password_hint %>
+      <%= f.input :password_confirmation %>
+    <% end %>
 
     <h3>Public Profile</h3>
     <%= render MdEditorComponent.new(f: f, field: :bio, rows: 12 ) %>

@@ -3,10 +3,14 @@ require "silencer"
 ChaosRails::Application.routes.draw do
   # No :create: Devise would let anyone register, and a membership import then matches the account
   # by email. Only the imports and admins create users.
-  devise_for :users, controllers: { sessions: "users/sessions" }, skip: :registrations
+  devise_for :users, controllers: { sessions: "users/sessions" }, skip: %i[registrations confirmations]
   devise_scope :user do
     resource :user_registration, only: %i[new edit update destroy], path: "users",
                                  path_names: { new: "sign_up" }, controller: "users/registrations"
+    resource :user_confirmation, only: %i[show update destroy], path: "users/confirmation",
+                                 controller: "users/confirmations" do
+      get :stop
+    end
   end
 
   use_doorkeeper

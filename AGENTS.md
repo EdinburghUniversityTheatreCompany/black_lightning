@@ -359,6 +359,22 @@ run `mise install && hk install` once.
 - **A token lookup fed from params checks `token.is_a?(String)` first**: `find_by_token_for` and
   `find_signed` raise `NoMethodError` on `?token[]=x` (`User.find_by_profile_completion_token`).
   Changing a `generates_token_for`'s `expires_in` voids every outstanding token.
+- **A person's own email change waits in `unconfirmed_email` until they log in and press the button
+  behind the link sent to the new address** (Devise `:confirmable`, 3 days). `email` keeps the old
+  address until then, so sign-in, the payee, email-in and pretix need no knowledge of it.
+  - **Every `update(email:)` waits by default.** Code that must apply at once calls
+    `skip_reconfirmation!` right before each save, since the save uses it up: an admin's edit of
+    someone else, the membership import, `absorb`.
+  - **Your own address and password change on Edit User only, which asks for the current password.**
+    The admin user form drops both for the signed-in user; never permit them there again.
+  - **`confirmed_at` says nothing about an account** (NULL on every account that never changed its
+    address). `User#confirmation_required?` is false, so nobody is asked to confirm a current
+    address or kept out. Never remove it without a backfill.
+  - **A `generates_token_for` value is readable in the token** (signed, not encrypted), so it must
+    never hold a secret: `:stop_email_change` uses `email`, never `confirmation_token`.
+  - The old address gets a mail with a stop link that works logged out, and another once the change
+    is done. A new password, or a direct change of the address, also cancels what waits.
+  - **In a Devise controller `authenticate_user!` does nothing without `force: true`.**
 - **A model with `ransackable_attributes` must also define `ransackable_associations`** (`[]` if
   none). Ransack 6's `Search#respond_to?` walks the associations list, and the default one raises,
   so simple_form and `TableComponent` 500 that model's index page. A list method returns `[]`,

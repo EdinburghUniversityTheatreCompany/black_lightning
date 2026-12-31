@@ -220,8 +220,10 @@ Two related traps recorded while surveying:
 ### Email is part of the join
 
 Because customers are matched on email, an email change is a membership event too. It is left to
-the reconcile rather than hooked, but two things constrain what is sent:
+the reconcile rather than hooked, but these constrain what is sent:
 
+- A person's own change waits in `users.unconfirmed_email` until they confirm it. Join on `email`
+  only: the login claim changes at the same moment.
 - `User` `normalizes :email` — among other things rewriting `s1234567@sms.ed.ac.uk` to
   `@ed.ac.uk`. Always join on the normalised value.
 - Imported and mid-merge users carry synthetic `unknown_*@bedlamtheatre.co.uk` and

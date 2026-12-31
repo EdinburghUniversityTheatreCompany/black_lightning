@@ -1,9 +1,21 @@
-<p>Hello <%= @email %>!</p>
+<p>Hello,</p>
 
-<p>
-  <% if @resource.try(:unconfirmed_email?) %>
-    We're contacting you to notify you that your email is being changed to <%= @resource.unconfirmed_email %>.
-  <% else %>
-    We're contacting you to notify you that your email has been changed to <%= @resource.email %>.
-  <% end %>
-</p>
+<% if @resource.pending_email %>
+  <p>
+    Someone asked to change the email address of your Bedlam Theatre account to <strong><%= @resource.pending_email %></strong>.
+    It changes once they confirm that address.
+  </p>
+
+  <p>
+    <strong>If this was not you,</strong>
+    <%= link_to "stop the change", stop_user_confirmation_url(token: @resource.generate_token_for(:stop_email_change)) %>
+    now, then choose a new password.
+  </p>
+<% else %>
+  <p>
+    The email address of your Bedlam Theatre account is now <strong><%= @resource.email %></strong>.
+    We no longer use this address for it.
+  </p>
+
+  <p><strong>If this was not you,</strong> write to <%= mail_to "secretary@bedlamtheatre.co.uk" %> at once and we will put it right.</p>
+<% end %>

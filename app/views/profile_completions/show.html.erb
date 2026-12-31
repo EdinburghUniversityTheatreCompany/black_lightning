@@ -4,7 +4,8 @@
   <%= display_block("Registration Help", false) %>
 </p>
 
-<%= simple_horizontal_form_for(@user, method: :patch, url: profile_completion_path(token: params[:token])) do |f| %>
+<%# No Turbo: it lands on the admin layout, which would lose the flash. %>
+<%= simple_horizontal_form_for(@user, method: :patch, url: profile_completion_path(token: params[:token]), data: { turbo: false }) do |f| %>
   <%= f.error_notification %>
 
   <% unless current_user %>

@@ -113,7 +113,7 @@ Devise.setup do |config|
   # config.pepper = '7fe8b7cd4ea19fa374067fde1d09c49b5044015070b9c9a498a9bf72f36f08b00ac8a92913c8018f22160ba2e4c3b6d30a32a95be6365e572da7d66e617e523b'
 
   # Send a notification to the original email when the user's email is changed.
-  # config.send_email_changed_notification = false
+  config.send_email_changed_notification = true
 
   # Send a notification email when the user's password is changed.
   config.send_password_change_notification = true
@@ -132,7 +132,7 @@ Devise.setup do |config|
   # their account can't be confirmed with the token any more.
   # Default is nil, meaning there is no restriction on how long a user can take
   # before confirming their account.
-  # config.confirm_within = 3.days
+  config.confirm_within = 3.days
 
   # If true, requires any email changes to be confirmed (exactly the same way as
   # initial account confirmation) to be applied. Requires additional unconfirmed_email
@@ -277,4 +277,8 @@ Devise.setup do |config|
   # When using OmniAuth, Devise cannot automatically set OmniAuth path,
   # so you need to do it manually. For the users scope, it would be:
   # config.omniauth_path_prefix = '/my_engine/users/auth'
+
+  # Devise's old default, 200, makes Turbo drop the page that says why a form was refused.
+  config.responder.error_status = :unprocessable_content
+  config.responder.redirect_status = :see_other
 end

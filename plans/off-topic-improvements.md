@@ -23,11 +23,9 @@ constraint, then dropping the `|| true`.
 
 Still open around `users.reimbursements_person_id`:
 
-- **An account email change needs no confirmation, and the payee follows it at once.** Anyone with a payee
-  can take the address of somebody who has neither account nor payee: that person's emailed receipts, a
-  budget import's owner cell and an expense import's submitter cell then resolve to the wrong payee. Fix:
-  Devise's `:confirmable` with `reconfirmable`, so an address counts once its inbox confirms it. Cheaper
-  and weaker: `send_email_changed_notification`, which only warns the old address.
+- **Merging into your own account can change its address without the current password**
+  (`Admin::UsersController#absorb`, `field_choice[email]=source`). Only someone with the `absorb`
+  permission can. Fix: refuse the source's email when `@user == current_user`.
 - **A payee no account is linked to goes to whoever signs up with its address**, claims and bank details
   included. That is also how a real first visit works, so closing it needs a rule, such as finance
   confirming the first link to a payee with claims.

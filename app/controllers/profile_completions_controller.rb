@@ -23,12 +23,14 @@ class ProfileCompletionsController < ApplicationController
       return
     end
 
+    email_change_notice = helpers.email_change_notice(@user) if @user.email_change_requested?
     @user.complete_profile!
     @user.send_welcome_email
 
     sign_in(@user) unless user_signed_in?
 
     helpers.append_to_flash(:success, "Your profile has been completed successfully!")
+    helpers.append_to_flash(:success, email_change_notice) if email_change_notice
     redirect_to admin_path
   end
 

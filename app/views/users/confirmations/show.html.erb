@@ -1,0 +1,9 @@
+<h2><%= @title %></h2>
+
+<p class="mb-4">
+  Your account will use <strong><%= current_user.pending_email %></strong> instead of <strong><%= current_user.email %></strong>,
+  for logging in and for every email we send you.
+</p>
+
+<%= button_to "Use this address", user_confirmation_path(confirmation_token: params[:confirmation_token]), method: :patch,
+              class: btn_classes(:primary) %>

@@ -47,6 +47,13 @@ class Admin::UsersController < AdminController
     super
   end
 
+  # An admin's correction applies at once: it is how people who lost their old address are helped.
+  def update
+    @user.skip_reconfirmation!
+
+    super
+  end
+
   def reset_password
     @user.send_reset_password_instructions
 
@@ -156,6 +163,10 @@ class Admin::UsersController < AdminController
 
     # An orphan confirmation would fail Devise's confirmation validation.
     perm_params.delete(:password_confirmation) if password_confirmation.blank? || drop_password
+
+    # Edit User asks for the current password; this form does not.
+    # Compared by id: CanCanCan reads these params before it sets @user.
+    perm_params -= %i[email password password_confirmation] if params[:id].to_i == current_user.id
 
     perm_params.push(group_ids: []) if current_user.admin?
 

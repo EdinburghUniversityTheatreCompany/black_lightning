@@ -1,5 +1,9 @@
-<p>Welcome <%= @email %>!</p>
+<p>Hello,</p>
 
-<p>You can confirm your account email through the link below:</p>
+<p>Someone asked to use this address for their Bedlam Theatre account. If that was you, confirm it here:</p>
 
-<p><%= link_to 'Confirm my account', confirmation_url(@resource, confirmation_token: @token) %></p>
+<p><%= link_to "Confirm this address", user_confirmation_url(confirmation_token: @token) %></p>
+
+<p>The link works for <%= distance_of_time_in_words(@resource.class.confirm_within) %>. If it asks you to log in, use your old address.</p>
+
+<p>If you did not ask for this, ignore this email. Your address will not be used.</p>

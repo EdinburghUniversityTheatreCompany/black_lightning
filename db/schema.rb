@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_230600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", precision: nil, null: false
@@ -1256,8 +1256,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_230600) do
     t.string "student_id"
     t.datetime "updated_at", precision: nil, null: false
     t.string "username"
+    t.string "unconfirmed_email"
+    t.string "confirmation_token"
+    t.datetime "confirmation_sent_at"
+    t.datetime "confirmed_at"
     t.index ["associate_id"], name: "index_users_on_associate_id"
     t.index ["calendar_token"], name: "index_users_on_calendar_token", unique: true
+    t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["last_name"], name: "index_users_on_last_name"
     t.index ["pretix_customer_identifier"], name: "index_users_on_pretix_customer_identifier", unique: true

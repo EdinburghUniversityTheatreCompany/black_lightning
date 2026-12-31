@@ -259,6 +259,7 @@ class Admin::UserTest < ActiveSupport::TestCase
 
     pairs.each do |pair|
       @user.email = pair[0]
+      @user.skip_reconfirmation!
       @user.save
       assert_equal pair[1], @user.email
     end
@@ -286,6 +287,7 @@ class Admin::UserTest < ActiveSupport::TestCase
   test "student_id automatic extraction from email on create" do
     user = User.new(
       email: "s1234567@ed.ac.uk",
+      student_id: "S1234567",
       password: "password123",
       first_name: "Test",
       last_name: "User"
@@ -296,6 +298,7 @@ class Admin::UserTest < ActiveSupport::TestCase
   end
 
   test "student_id extraction handles mixed case email" do
+    @user.skip_reconfirmation!
     @user.update!(email: "S7654321@ED.AC.UK")
     assert_equal "s7654321", @user.student_id
   end
@@ -304,6 +307,7 @@ class Admin::UserTest < ActiveSupport::TestCase
     @user.update!(student_id: "s1111111")
 
     %w[staff@ed.ac.uk john@gmail.com j.appleseed@ed.ac.uk].each do |email|
+      @user.skip_reconfirmation!
       @user.update!(email: email)
       assert_equal "s1111111", @user.student_id, email
     end

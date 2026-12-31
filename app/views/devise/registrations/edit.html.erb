@@ -4,12 +4,10 @@
   <%= f.error_notification %>
 
   <div class="form-inputs">
-    <%= f.input :email, required: true, autofocus: true %>
+    <% email_hint = "If you enter a new address, we send it a link. We use the address once you open that link." %>
+    <% email_hint = "Waiting for you to open the link we sent to #{resource.pending_email}. No email? Enter that address again and we will send a new link. Changing your password cancels this." if resource.pending_email %>
+    <%= f.input :email, required: true, autofocus: true, hint: email_hint %>
     <%= f.input :calendar_email, required: false, hint: "Calendar invites (for staffing) will be sent here instead of your main email. Leave blank to use your main email." %>
-
-    <% if devise_mapping.confirmable? && resource.pending_reconfirmation? %>
-      <p>Currently waiting confirmation for: <%= resource.unconfirmed_email %></p>
-    <% end %>
 
     <%= f.input :password, autocomplete: "off", hint: "leave it blank if you don't want to change it", required: false %>
     <%= f.input :password_confirmation, required: false %>

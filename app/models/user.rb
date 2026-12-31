@@ -10,6 +10,9 @@
 #  bio                           :text(16777215)
 #  calendar_email                :string(255)
 #  calendar_token                :string(255)
+#  confirmation_sent_at          :datetime
+#  confirmation_token            :string(255)
+#  confirmed_at                  :datetime
 #  consented                     :date
 #  current_sign_in_at            :datetime
 #  current_sign_in_ip            :string(255)
@@ -30,6 +33,7 @@
 #  reset_password_sent_at        :datetime
 #  reset_password_token          :string(255)
 #  sign_in_count                 :integer          default(0)
+#  unconfirmed_email             :string(255)
 #  username                      :string(255)
 #  created_at                    :datetime         not null
 #  updated_at                    :datetime         not null
@@ -43,6 +47,7 @@
 #
 #  index_users_on_associate_id                   (associate_id)
 #  index_users_on_calendar_token                 (calendar_token) UNIQUE
+#  index_users_on_confirmation_token             (confirmation_token) UNIQUE
 #  index_users_on_email                          (email) UNIQUE
 #  index_users_on_last_name                      (last_name)
 #  index_users_on_pretix_customer_identifier     (pretix_customer_identifier) UNIQUE
@@ -66,13 +71,12 @@ class User < ApplicationRecord
   validates :email, :encrypted_password, :reset_password_token, :current_sign_in_ip, :last_sign_in_ip,
             :first_name, :last_name, :phone_number, :username,
             :remember_token, :student_id, :associate_id, :calendar_token, :calendar_email,
-            :profile_completion_salt, length: { maximum: 255 }
+            :profile_completion_salt, :unconfirmed_email, :confirmation_token, length: { maximum: 255 }
   validates :bio, length: { maximum: 16777215 }
   before_save :unify_numbers
   before_save :ensure_profile_completion_salt
-  before_validation :extract_student_id_from_email, if: :email_changed?
 
-  has_paper_trail
+  has_paper_trail skip: %i[confirmation_token]
 
   ###############
   # Permissions
@@ -88,13 +92,21 @@ class User < ApplicationRecord
   # :lockable, :timeoutable and :omniauthable
   # devise :ldap_authenticatable, :recoverable, :rememberable, :trackable, :registerable
 
-  devise :database_authenticatable, :registerable, :recoverable, :rememberable, :validatable
+  devise :database_authenticatable, :registerable, :recoverable, :rememberable, :validatable, :confirmable
+
+  # Below devise, whose before_update puts the old address back until the new one is confirmed.
+  before_validation :extract_student_id_from_email, on: :create # replaces a mistyped id
+  before_update :extract_student_id_from_email, if: :email_changed?
+  before_update :cancel_pending_email
+  before_update :forget_remembered_browsers, if: :encrypted_password_changed?
   has_secure_token :calendar_token
 
   # complete_profile! rotates the salt, so a used link stops working.
   generates_token_for :profile_completion, expires_in: 7.days do
     profile_completion_salt
   end
+  # Never confirmation_token: the value is readable in the link, which whoever asked may receive.
+  generates_token_for(:stop_email_change, expires_in: 3.days) { email }
 
   # set our own validations
   validates :phone_number, allow_blank: true, format: { with: /\A(\(?\+?[0-9]*\)?)?[0-9_\- \(\)]*\z/, message: "Please enter a valid mobile number" }
@@ -200,6 +212,19 @@ class User < ApplicationRecord
   def self.not_consented
     where(consented: Date.current.advance(years: -100)..Date.current.advance(years: -1))
   end
+
+  def pending_email = (unconfirmed_email.presence unless confirmation_period_expired?)
+
+  def confirm_pending_email(token)
+    with_lock { pending_email && token == confirmation_token && confirm }
+  rescue ActiveRecord::RecordNotUnique
+    errors.add(:email, :taken)
+    false
+  end
+
+  def stop_pending_email! = with_lock { update!(unconfirmed_email: nil) }
+
+  def email_change_requested? = saved_change_to_confirmation_token? && pending_email.present?
 
   # A non-string token (?token[]=x) would raise inside MessageVerifier.
   def self.find_by_profile_completion_token(token)
@@ -504,6 +529,7 @@ class User < ApplicationRecord
       # Taking the source's email, or one that normalises to ours (sms.ed.ac.uk vs ed.ac.uk),
       # would fail uniqueness on save, so move it aside first.
       park_source_email.call if keep_from_source.include?("email") || source_user.email == email
+      skip_reconfirmation!
       save! if changed?
 
       # Replace our unknown_ placeholder email with the source's real one.
@@ -516,6 +542,7 @@ class User < ApplicationRecord
           # Skip when a third user already holds the normalised email.
           unless User.where.not(id: [ id, source_user.id ]).exists?(email: source_email)
             park_source_email.call
+            skip_reconfirmation!
             update!(email: source_email)
           end
         end
@@ -778,6 +805,51 @@ class User < ApplicationRecord
     ActiveRecord.after_all_transactions_commit do
       log_and_notify("Payee #{payee.id} kept its address when account #{id} changed", PayeeEmailNotMoved.new,
                      context: { user_id: id, payee_id: payee.id })
+    end
+  end
+
+  # Only a change of address waits for a link: imports and admins make accounts for people.
+  def confirmation_required? = false
+
+  def postpone_email_change?
+    super && !same_mailbox?(email_in_database, email)
+  end
+
+  # sms.ed.ac.uk and ed.ac.uk, which older accounts still tell apart.
+  def same_mailbox?(one, other)
+    self.class.normalize_value_for(:email, one) == self.class.normalize_value_for(:email, other)
+  end
+
+  # The remember-me cookie carries remember_token, which outlives the password.
+  def forget_remembered_browsers
+    self.remember_token = self.remember_created_at = nil
+  end
+
+  # A new password shuts out whoever asked for the change; a direct change of address replaces it.
+  def cancel_pending_email
+    return if confirmation_token_changed? # asked for in this save
+
+    self.unconfirmed_email = nil if email_changed? || encrypted_password_changed?
+  end
+
+  def send_email_changed_notification?
+    super && !email_before_last_save.match?(PLACEHOLDER_EMAIL)
+  end
+
+  # Devise's hook
+  def after_confirmation
+    old_email = email_before_last_save
+    send_devise_notification(:email_changed, to: old_email) unless old_email.match?(PLACEHOLDER_EMAIL)
+  end
+
+  # Devise mails inside the save: a refused address would undo it, or answer 500 once it is done.
+  def send_devise_notification(notification, *args)
+    return super unless %i[email_changed confirmation_instructions].include?(notification)
+
+    ActiveRecord.after_all_transactions_commit do
+      super
+    rescue StandardError => e
+      log_and_notify("Could not send #{notification} for account #{id}: #{e.class}", e, context: { user_id: id })
     end
   end
 

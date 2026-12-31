@@ -9,4 +9,17 @@ class Users::RegistrationsController < Devise::RegistrationsController
                   alert: "Your account was not cancelled. #{resource.errors.full_messages.to_sentence}."
     end
   end
+
+  protected
+
+  # Same layout as the form, or Turbo loses the flash.
+  def after_update_path_for(_user) = edit_user_registration_path
+
+  private
+
+  def set_flash_message_for_update(user, _previous)
+    return super unless user.email_change_requested?
+
+    flash[:notice] = helpers.email_change_notice(user)
+  end
 end
