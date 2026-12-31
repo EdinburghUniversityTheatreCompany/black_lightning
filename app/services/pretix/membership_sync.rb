@@ -91,7 +91,7 @@ module Pretix
       users = users_by_email(customers)
       linked_users = users_by_link(customers)
       logins = users_by_login(customers)
-      keep_first_accounts(customers, users, linked_users)
+      settle_logins(customers, by_email: users, by_link: linked_users, by_login: logins)
 
       customers.each do |customer|
         result = reconcile_customer(customer, users, linked_users, logins)
@@ -104,31 +104,35 @@ module Pretix
 
     private
 
-    # People who changed address before pretix_login_id existed, and the @sms.ed.ac.uk accounts:
-    # without this their next login opens a second, empty account. Someone who already has an account
-    # under their current address keeps using that one.
-    def keep_first_accounts(customers, users, linked_users)
+    # pretix refuses a login whose email another customer holds, so the account under someone's current
+    # address wins. Without one they keep the account they have, which only pretix knows for people
+    # who moved before pretix_login_id existed and for the @sms.ed.ac.uk accounts.
+    def settle_logins(customers, by_email:, by_link:, by_login:)
+      sso = customers.select { |customer| customer["external_identifier"].present? }
       # Not normalised: an @sms.ed.ac.uk account does not answer to the @ed.ac.uk address.
-      holders = Hash.new { |hash, address| hash[address] = Set.new }
-      customers.each do |customer|
-        customer.values_at("email", "external_identifier").compact_blank.each { |address| holders[address.downcase] << customer["identifier"] }
-      end
+      by_address = sso.index_by { |customer| customer["email"].to_s.downcase }
+      by_identifier = sso.index_by { |customer| customer["identifier"] }
 
-      customers.each do |customer|
-        user = linked_users[customer["identifier"]]
-        login = customer["external_identifier"]
-        next if user.nil? || user.pretix_login_id || login.blank? || login == user.email
-        next if holders[user.email.downcase].any? { |identifier| identifier != customer["identifier"] }
-        next unless [ nil, user ].include?(users[normalize(login)]) # that address is someone else's now
+      [ by_link, by_login, by_email ].flat_map(&:values).uniq.each do |user|
+        customer = by_address[user.email.downcase]
+        customer ||= by_identifier[user.pretix_customer_identifier] unless user.pretix_login_id
+        next if customer.nil? || customer["external_identifier"] == user.pretix_login
 
-        remember_login(user, login)
+        login = normalize(customer["external_identifier"])
+        namesake = by_email[login]
+        holders = [ by_link[customer["identifier"]], by_login[login], (namesake unless namesake&.pretix_login_id) ]
+        next if holders.compact.any? { |holder| holder != user }
+
+        by_link.delete(user.pretix_customer_identifier)
+        by_link[customer["identifier"]] = user if remember_login(user, customer)
       end
     end
 
-    def remember_login(user, login)
-      user.update_column(:pretix_login_id, login)
+    def remember_login(user, customer)
+      user.update_columns(pretix_login_id: customer["external_identifier"], pretix_customer_identifier: customer["identifier"])
     rescue ActiveRecord::RecordNotUnique
       user.restore_attributes
+      false
     end
 
     def reconcile_customer(customer, users, linked_users, logins)

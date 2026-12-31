@@ -160,12 +160,20 @@ truth, but it means membership counts can no longer be reported out of pretix.
   (`Pretix::CheckLoginJob`), as pretix refuses an email another customer holds. Two accounts cannot
   be merged, so the orders of the other one stay there.
 - **The nightly reconcile fills it in for people who moved before it existed**
-  (`MembershipSync#keep_first_accounts`), from the stored link, unless their current address already
-  has an account.
+  (`MembershipSync#settle_logins`), from the stored link. An account under their current address
+  wins, also over a stored login, or pretix would refuse them.
+- **A merge moves the source's login and link** to a kept account that has no shop account.
+- **A login is guarded only while an account holds it.** Deleting that account, or switching it to
+  another shop account, frees the address: whoever gets it next opens the old shop account.
 - **The claim goes to the shop only** (`Pretix::ShopLogin.claim_for`): it can be an old address.
 
 **pretix side:** Organizer → Customer accounts → SSO providers → the Bedlam provider, "User ID field"
-= `shop_login_id`, "Email field" = `email`. Setting the first back to `email` undoes this.
+= `shop_login_id`, "Email field" = `email`. To switch over: deploy, run
+`Pretix::ReconcileMembershipsJob`, change the field, log in to test, and run the job again for anyone
+who opened an account in between.
+
+**Going back to `email` locks out everyone who moved and has logged in since**: their account has the
+old address as its ID and the new one as its email.
 
 ## The stored customer link
 
@@ -174,9 +182,10 @@ paths resolve **by the stored link first and by email only as a fallback**, the 
 `Reimbursements::PersonLink` uses to resolve a payee, and for the same reason: an email is a moving
 target, an id is not.
 
-The link is written only on the email path — that is, when it was blank or no longer resolved — so
+Besides a switch of [shop login](#the-shop-login) or a merge, which move it with the login, the link
+is written only on the email path — that is, when it was blank or no longer resolved — so
 a stale link is re-pointed rather than leaving that person paying a doomed lookup before every real
-one. A link that still resolves is never touched. That last part matters more than it looks: a few
+one. Otherwise a link that still resolves is never touched. That last part matters more than it looks: a few
 people hold **two** pretix accounts, an `@sms.ed.ac.uk` one and its rewritten `@ed.ac.uk` twin, and
 without it whichever account the loop reached second would re-point the link on every run.
 

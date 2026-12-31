@@ -81,6 +81,36 @@ class Pretix::ShopLoginTest < ActiveSupport::TestCase
     ENV["PRETIX_API_TOKEN"] = token
   end
 
+  test "a merge carries the shop account along when the kept account has none" do
+    { [] => "kept@example.com", [ "email" ] => "source@example.com" }.each do |keep, address|
+      source = FactoryBot.create(:user, email: "source@example.com")
+      source.update_column(:pretix_customer_identifier, "SOURCE")
+      kept = FactoryBot.create(:user, email: "kept@example.com")
+      assert kept.absorb(source, keep_from_source: keep)[:success]
+
+      assert_equal [ address, "source@example.com", "SOURCE" ],
+                   kept.reload.then { |user| [ user.email, user.pretix_login, user.pretix_customer_identifier ] }
+      kept.destroy!
+    end
+  end
+
+  test "a merge into the account that took the freed address gives the login back" do
+    move @user, "new@example.com"
+    taker = FactoryBot.create(:user, email: "old@example.com")
+    assert taker.absorb(@user)[:success]
+
+    assert_equal "old@example.com", taker.reload.pretix_login
+  end
+
+  test "a merge leaves a kept account's own shop account alone" do
+    @user.update_column(:pretix_customer_identifier, "OWN")
+    source = FactoryBot.create(:user, email: "source@example.com")
+    source.update_column(:pretix_customer_identifier, "SOURCE")
+    assert @user.absorb(source)[:success]
+
+    assert_equal [ "old@example.com", "OWN" ], [ @user.reload.pretix_login, @user.pretix_customer_identifier ]
+  end
+
   private
 
   def move(user, address)

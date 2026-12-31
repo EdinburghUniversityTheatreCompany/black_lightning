@@ -524,6 +524,7 @@ class User < ApplicationRecord
     ActiveRecord::Base.transaction do
       # Both can match by email, so before either email moves.
       own_payee, source_payee = reimbursements_payee, source_user.reimbursements_payee
+      source_login = source_user.pretix_login
       # Linked first, so that it follows our address.
       update_column(:reimbursements_person_id, own_payee.id) if own_payee
       park_source_email = -> { source_user.update_column(:email, "temp_#{SecureRandom.hex(8)}@bedlamtheatre.co.uk") }
@@ -610,6 +611,8 @@ class User < ApplicationRecord
 
       reallocate_maintenance_debts
       reallocate_staffing_debts
+
+      take_shop_account_from(source_user, source_login)
 
       # Reload to drop the associations that were just moved.
       source_user.reload.destroy!
@@ -800,6 +803,16 @@ class User < ApplicationRecord
       # The address once belonged to someone whose shop account still answers to it.
       self.pretix_login_id = "user-#{SecureRandom.uuid}"
     end
+  end
+
+  # Two shop accounts cannot be merged, so only when we have none.
+  def take_shop_account_from(source_user, login)
+    account = source_user.pretix_customer_identifier
+    return if pretix_customer_identifier || login.match?(PLACEHOLDER_EMAIL)
+    return unless account || pretix_login_id&.start_with?("user-")
+
+    source_user.update_columns(pretix_login_id: nil, pretix_customer_identifier: nil)
+    update_columns(pretix_login_id: login, pretix_customer_identifier: account)
   end
 
   def check_pretix_login

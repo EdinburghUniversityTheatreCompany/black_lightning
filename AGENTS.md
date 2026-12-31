@@ -1381,10 +1381,11 @@ roles by `Pretix::MembershipSync`. Full detail in
   unique tiebreaker or `ordering` parameter, so `LIMIT`/`OFFSET` repeats and drops rows, and a
   dropped member would get a new membership minted every night.
 - **The SSO identity claim is `shop_login_id` (`User#pretix_login`), the first address a person used.
-  Never point pretix at `sub` or change a stored `pretix_login_id`**: that locks the member out of
+  Never point pretix at `sub` or edit a stored `pretix_login_id` by hand** (only
+  `ShopLogin`, `MembershipSync#settle_logins` and a merge do): that locks the member out of
   the shop or into an empty account, and two shop accounts cannot be merged. Read the doc first.
 - **Lookups resolve by `users.pretix_customer_identifier` first, email second.** The link is
-  written only on the email path, so a stale one re-points and a working one is never disturbed
+  written only on the email path, or with a switch of login, so a stale one re-points and a working one is never disturbed
   (people with two pretix accounts would flip-flop otherwise).
 - **Memberships cannot be deleted and customers cannot be pre-created.** Revoke with
   `PATCH date_end`. Creating a customer over the API breaks that member's next SSO login ("email

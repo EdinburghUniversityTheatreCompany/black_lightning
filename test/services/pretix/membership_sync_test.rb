@@ -511,4 +511,24 @@ class Pretix::MembershipSyncTest < ActiveSupport::TestCase
 
     assert_equal "new@example.com", member.reload.pretix_login
   end
+
+  test "someone who opened a second account under the new address uses that one from then on" do
+    member.update_columns(email: "new@example.com", pretix_customer_identifier: "FIRST", pretix_login_id: "old@example.com")
+    client = FakeClient.new(customers: [ customer_hash("old@example.com", identifier: "FIRST"),
+                                         customer_hash("new@example.com", identifier: "SECOND") ])
+    Pretix::MembershipSync.new(client: client).reconcile_all
+
+    assert_equal [ "new@example.com", "SECOND" ], [ member.reload.pretix_login, member.pretix_customer_identifier ]
+    assert_includes client.writes.pluck(1), "SECOND"
+  end
+
+  test "a newcomer's login is not switched to the account that still shows their address" do
+    old = non_member.email
+    move non_member, "new@example.com"
+    taker = FactoryBot.create(:member, email: old)
+    own = taker.pretix_login
+    Pretix::MembershipSync.new(client: FakeClient.new(customers: [ customer_hash(old, identifier: "FIRST") ])).reconcile_all
+
+    assert_equal own, taker.reload.pretix_login
+  end
 end
