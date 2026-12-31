@@ -53,6 +53,8 @@ env:
   secret:
     - RAILS_MASTER_KEY
     - DATABASE_PASSWORD
+    # Until the release after this one: a rollback boots the old image, which reads this name.
+    - MYSQL_ROOT_PASSWORD:DATABASE_PASSWORD
     - SKYLIGHT_AUTHENTICATION
     - HONEYBADGER_API_KEY
 

@@ -33,10 +33,10 @@ handshake. Any one of them alone would have been fine.
   address skips every Cloudflare rule and can fake `CF-Connecting-IP`. The list of Cloudflare's
   ranges is fixed: when https://www.cloudflare.com/ips-v4 gains one, some visitors get Cloudflare's
   521 or 522 page until the script has it too. **A domain that is not proxied by Cloudflare stops
-  working here.** `sudo cloudflare-only remove` undoes it.
+  working here.** `sudo /usr/local/sbin/cloudflare-only remove` undoes it.
 - **The site logs in to MySQL as `black_lightning`**, which has rights on its three databases and
   nothing else (`scripts/host/create-database-user.sh`; the password is in
-  `config/credentials/mysql_app.key`, not in git). A new database for the site needs its own `GRANT`,
+  `config/credentials/mysql_app.key`, not in git: everyone who deploys needs a copy). A new database for the site needs its own `GRANT`,
   or `db:prepare` fails at boot. The backup still uses root.
 
 ## Traps

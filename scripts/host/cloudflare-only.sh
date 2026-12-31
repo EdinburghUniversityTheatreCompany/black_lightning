@@ -12,7 +12,7 @@ set -euo pipefail
 CHAIN=CLOUDFLARE-ONLY
 TARGET=/usr/local/sbin/cloudflare-only
 UNIT=/etc/systemd/system/cloudflare-only.service
-SITE=https://bedlamtheatre.co.uk/up
+SITE=${SITE:-https://bedlamtheatre.co.uk/up}
 
 # https://www.cloudflare.com/ips-v4
 # shortcut: a fixed list. When Cloudflare adds a range, add it here and run install again.
@@ -64,17 +64,33 @@ ExecStop=$TARGET stop
 WantedBy=docker.service
 UNIT_FILE
   systemctl daemon-reload
+  trap 'put_back "Interrupted"' INT TERM HUP
+  systemctl restart cloudflare-only || put_back "The rule could not be set"
+  check_site
   systemctl enable cloudflare-only
-  systemctl restart cloudflare-only
-
-  for _ in 1 2 3; do
-    if ! curl -fsS -m 15 -o /dev/null "$SITE"; then
-      echo "The site did not answer through Cloudflare, so everything is being put back." >&2
-      remove
-      exit 1
-    fi
-  done
+  trap - INT TERM HUP
   echo "Done: the site answers through Cloudflare, and only Cloudflare can reach the server."
+}
+
+check_site() {
+  echo "Checking the site through Cloudflare, this takes up to a minute..."
+  local try
+  for try in {1..20}; do
+    curl -fsS -m 15 -o /dev/null "$SITE" || put_back "The site did not answer through Cloudflare"
+    # An answer alone can come over a connection Cloudflare opened before the rule.
+    if [ "$try" -ge 3 ] && [ "$(let_through)" -gt 0 ]; then return; fi
+    sleep 3
+  done
+  put_back "No new connection from Cloudflare came through"
+}
+
+let_through() { ipt -L "$CHAIN" -n -v -x | awk '$3 == "RETURN" { n += $1 } END { print n + 0 }'; }
+
+put_back() {
+  trap - INT TERM HUP
+  echo "$1, so everything is being put back." >&2
+  remove
+  exit 1
 }
 
 remove() {
