@@ -357,9 +357,12 @@ run `mise install && hk install` once.
   form's params, any `current_user`, in a before_action or a layout, checks the password. Behind
   Cloudflare `remote_ip` is an edge address shared by many visitors, so key on `CF-Connecting-IP`,
   which anyone reaching the server directly can fake: always add a limit that does not use it.
+  Count by the account found, never by the email typed: MySQL folds accents, so one account has
+  thousands of spellings.
 - **An error page shows its exception only to `can?(:view_details, :errors)`**
-  (`ApplicationController#written_for_visitors?`): a visitor sees messages we wrote, and a reference
-  (the request id) that the log and Honeybadger carry. Raise `RecordNotFound` or `AccessDenied` with
+  (`ApplicationController#written_for_visitors?`): a visitor sees only the message of an
+  `AccessDenied`, a `RoutingError` or a `RecordNotFound` we wrote, and on the 500 page a reference (the request id) that
+  the log and Honeybadger carry. Rescue anything else whose message the user needs. Raise `RecordNotFound` or `AccessDenied` with
   a message when the visitor should read it.
 - **A JSON endpoint a signed-in page calls must `skip_before_action :require_profile_completion!`**,
   or a user with an incomplete profile gets the completion page's HTML, and that page's own editor

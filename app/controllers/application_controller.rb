@@ -159,7 +159,7 @@ class ApplicationController < ActionController::Base
   def written_for_visitors?(exception)
     case exception
     when CanCan::AccessDenied, ActionController::RoutingError then true
-    when ActiveRecord::RecordNotFound then exception.model.nil? # Rails names the model, we never do
+    when ActiveRecord::RecordNotFound then exception.model.nil? && exception.message != exception.class.name # Rails names the model, we never do
     else false
     end
   end

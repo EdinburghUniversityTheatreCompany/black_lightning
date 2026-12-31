@@ -11,6 +11,7 @@ class ErrorPagesTest < ActionDispatch::IntegrationTest
     assert_response :internal_server_error
     assert_match "We have been informed.", response.body
     assert_no_match "something went wrong", response.body
+    assert_match response.headers["X-Request-Id"], response.body
     assert_no_match PAGE_NOT_FOUND, response.body
   end
 
@@ -23,7 +24,8 @@ class ErrorPagesTest < ActionDispatch::IntegrationTest
 
   test "a visitor sees what we wrote about a missing page, not the query behind it" do
     [ failure("Couldn't find Show with [WHERE `events`.`slug` = ?]", ActiveRecord::RecordNotFound, "Show"),
-      failure("There is no file attached.", ActiveRecord::RecordNotFound) ].zip([ false, true ]).each do |exception, shown|
+      failure("ActiveRecord::RecordNotFound", ActiveRecord::RecordNotFound),
+      failure("There is no file attached.", ActiveRecord::RecordNotFound) ].zip([ false, false, true ]).each do |exception, shown|
       get "/404", env: { "action_dispatch.exception" => exception }
 
       assert_equal shown, response.body.include?(ERB::Util.html_escape(exception.message)), exception.message

@@ -307,6 +307,17 @@ class Admin::Proposals::ProposalsControllerTest < ActionController::TestCase
     assert_includes flash[:success].first, "has been converted."
   end
 
+  test "convert says why the show could not be saved" do
+    @call.update_attribute(:submission_deadline, DateTime.current.advance(days: -1))
+    proposal = FactoryBot.create(:proposal, call: @call, status: :successful)
+    Venue.update_all(name: "Elsewhere")
+
+    put :convert, params: { id: proposal.id }
+
+    assert_redirected_to admin_proposals_proposal_path(proposal)
+    assert_match "Could not find a Venue", flash[:error].first
+  end
+
   [ [ :awaiting_approval, false ], [ :rejected, false ], [ :successful, true ] ].each do |status, withdrawn|
     test "should not convert a #{'withdrawn ' if withdrawn}#{status} proposal" do
       @call.update_attribute(:submission_deadline, DateTime.current.advance(days: -1))

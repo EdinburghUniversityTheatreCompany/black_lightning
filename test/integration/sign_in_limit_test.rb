@@ -15,7 +15,7 @@ class SignInLimitTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
 
     # Other spellings of the same address count too.
-    [ @user.email, " S1234567@SMS.ed.ac.uk " ].each do |email|
+    [ @user.email, " S1234567@SMS.ed.ac.uk ", "\u015B1234567@ed.ac.uk", "s1234567@\u00E9d.ac.uk" ].each do |email|
       attempt email:, password: PASSWORD
       assert_response :too_many_requests
       assert_match "Too many attempts to log in", response.body
@@ -47,6 +47,20 @@ class SignInLimitTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
 
     attempt email: "another@example.com"
+    assert_response :too_many_requests
+  end
+
+  test "one IPv6 network is one place, and a faked address is not an error" do
+    10.times { |i| attempt from: "2001:db8:1:2::#{i}" }
+    attempt from: "2001:db8:1:2:ffff::1"
+    assert_response :too_many_requests
+
+    attempt from: "nonsense"
+    assert_response :unprocessable_entity
+  end
+
+  test "a refused JSON attempt answers 429 too" do
+    11.times { post user_session_path(format: :json), params: { user: { email: "nobody@example.com", password: "x" } } }
     assert_response :too_many_requests
   end
 
