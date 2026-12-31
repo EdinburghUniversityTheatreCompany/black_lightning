@@ -6,4 +6,4 @@
 </p>
 
 <%= button_to "Use this address", user_confirmation_path(confirmation_token: params[:confirmation_token]), method: :patch,
-              class: btn_classes(:primary) %>
+              class: btn_classes(:primary), form: { data: { turbo: false } } %>

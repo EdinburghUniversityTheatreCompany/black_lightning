@@ -59,6 +59,6 @@ class EmailChangeTest < ApplicationSystemTestCase
     visit edit_user_registration_path
     fill_in "Email", with: address, match: :first
     fill_in "Current password", with: PASSWORD
-    click_button "Update"
+    find("main form input[type=submit], main form button[type=submit]", match: :first).click
   end
 end

@@ -365,8 +365,10 @@ run `mise install && hk install` once.
   - **Every `update(email:)` waits by default.** Code that must apply at once calls
     `skip_reconfirmation!` right before each save, since the save uses it up: an admin's edit of
     someone else, the membership import, `absorb`.
-  - **Your own address and password change on Edit User only, which asks for the current password.**
-    The admin user form drops both for the signed-in user; never permit them there again.
+  - **People edit themselves on `admin/users/:id/edit`**, which asks for the current password only
+    when the email or password changes (`Admin::UsersController#changes_own_login?`); never let
+    either through without it. `/users/edit` redirects there, and shows its own form only to
+    someone who cannot open the backend (no `access`/`backend`, or no consent).
   - **`confirmed_at` says nothing about an account** (NULL on every account that never changed its
     address). `User#confirmation_required?` is false, so nobody is asked to confirm a current
     address or kept out. Never remove it without a backfill.

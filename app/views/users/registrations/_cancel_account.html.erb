@@ -1,0 +1,13 @@
+<%# locals: () %>
+<h3>Cancel my account</h3>
+
+<p>Unhappy? <%= button_to "Cancel my account", user_registration_path, method: :delete,
+    class: "#{btn_classes(:link)} p-0 align-baseline",
+    form: {
+      style: "display:contents",
+      data: {
+        controller: "confirm",
+        action: "submit->confirm#confirm",
+        confirm_message_value: "Are you sure you want to cancel your account? This cannot be undone."
+      }
+    } %></p>

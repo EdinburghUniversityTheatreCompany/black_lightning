@@ -5,4 +5,5 @@
   Stop the change to keep <strong><%= @user.email %></strong>.
 </p>
 
-<%= button_to "Stop the change", user_confirmation_path(token: params[:token]), method: :delete, class: btn_classes(:primary) %>
+<%= button_to "Stop the change", user_confirmation_path(token: params[:token]), method: :delete, class: btn_classes(:primary),
+              form: { data: { turbo: false } } %>

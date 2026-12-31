@@ -1,4 +1,12 @@
+# The edit form here serves only people who cannot open their own admin user page.
 class Users::RegistrationsController < Devise::RegistrationsController
+  def edit
+    return super unless can?(:access, :backend) && current_user.consented?
+
+    flash.keep
+    redirect_to edit_admin_user_path(current_user)
+  end
+
   # Devise ignores a refused destroy: it signs the user out and says the account is gone.
   def destroy
     if resource.destroy

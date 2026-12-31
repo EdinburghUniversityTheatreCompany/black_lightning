@@ -47,9 +47,13 @@ class Admin::UsersController < AdminController
     super
   end
 
-  # An admin's correction applies at once: it is how people who lost their old address are helped.
   def update
-    @user.skip_reconfirmation!
+    if own_account?
+      return ask_for_current_password if changes_own_login? && !current_password_given?
+    else
+      # An admin's correction applies at once: it is how people who lost their old address are helped.
+      @user.skip_reconfirmation!
+    end
 
     super
   end
@@ -164,13 +168,40 @@ class Admin::UsersController < AdminController
     # An orphan confirmation would fail Devise's confirmation validation.
     perm_params.delete(:password_confirmation) if password_confirmation.blank? || drop_password
 
-    # Edit User asks for the current password; this form does not.
-    # Compared by id: CanCanCan reads these params before it sets @user.
-    perm_params -= %i[email password password_confirmation] if params[:id].to_i == current_user.id
-
     perm_params.push(group_ids: []) if current_user.admin?
 
     perm_params
+  end
+
+  def own_account? = @user == current_user
+
+  # Reads what #update will save. Normalised, or an old sms.ed.ac.uk address would count as a change.
+  def changes_own_login?
+    submitted = update_params
+    return true if submitted.key?(:password)
+
+    submitted.key?(:email) &&
+      User.normalize_value_for(:email, submitted[:email]) != User.normalize_value_for(:email, current_user.email)
+  end
+
+  def current_password_given? = current_user.valid_password?(params.dig(:user, :current_password).to_s)
+
+  def ask_for_current_password
+    @title = edit_title
+    # Assigning group_ids to a saved record writes them at once.
+    @user.assign_attributes(update_params.except(:group_ids))
+    @user.validate
+    @user.errors.add(:current_password, "is needed to change your email or password")
+    render :edit, status: :unprocessable_entity
+  end
+
+  def on_update_success
+    super
+    return unless own_account?
+
+    helpers.append_to_flash(:success, helpers.email_change_notice(@user)) if @user.email_change_requested?
+    # A new password ends the session that set it.
+    bypass_sign_in(@user) if @user.saved_change_to_encrypted_password?
   end
 
   def order_args

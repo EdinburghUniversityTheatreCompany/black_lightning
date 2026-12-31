@@ -1,1 +1,7 @@
 <%= render 'form' %>
+
+<% if @user == current_user %>
+  <div class="mt-6">
+    <%= render "users/registrations/cancel_account" %>
+  </div>
+<% end %>

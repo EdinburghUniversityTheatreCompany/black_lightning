@@ -26,9 +26,9 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
     request_change("s1234567@ed.ac.uk")
 
     assert_waiting_for "s1234567@ed.ac.uk"
-    assert_match(/s1234567@ed\.ac\.uk/, flash[:notice].to_s)
-    follow_redirect!
-    assert_select "form", /Waiting.*s1234567@ed\.ac\.uk/m
+    assert_match(/s1234567@ed\.ac\.uk/, flash[:success].to_s)
+    get edit_admin_user_path(@user)
+    assert_select "main form", /Waiting.*s1234567@ed\.ac\.uk/m
 
     confirm
 
@@ -36,17 +36,58 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
     assert_equal "s1234567", @user.student_id
   end
 
-  test "your own admin edit page changes neither your address nor your password, as it asks for none" do
+  test "your own user page asks for the current password only to change your email or password" do
     [ @user, users(:admin) ].each do |user|
+      user.update!(password: PASSWORD, password_confirmation: PASSWORD)
       sign_in user
-      get edit_admin_user_path(user)
-      assert_select "main a[href=?]", edit_user_registration_path
-      assert_select "main input[type=password], main input[name='user[email]']", 0
-      put admin_user_path(user), params: { user: { first_name: "Sam", email: "new@example.com", **NEW_PASSWORD } }
+      before = User.find(user.id).attributes.slice("email", "encrypted_password", "unconfirmed_email")
 
-      assert_equal [ "Sam", user.email.downcase, user.encrypted_password, nil ],
-                   User.find(user.id).attributes.values_at("first_name", "email", "encrypted_password", "unconfirmed_email")
+      [ { email: "new@example.com" }, NEW_PASSWORD, { email: "new@example.com", current_password: "wrong" },
+        { email: "new@example.com", current_password: { x: "y" } } ].each do |change|
+        put admin_user_path(user), params: { user: { first_name: "Sam", **change } }
+        assert_response :unprocessable_entity
+        assert_select "main form", /is needed to change your email or password/
+        assert_select "main input[name='user[first_name]'][value=Sam]"
+        assert_equal before, User.find(user.id).attributes.slice(*before.keys)
+      end
+
+      put admin_user_path(user), params: { user: { first_name: "Sam", email: user.email, password: "" } }
+      assert_redirected_to admin_user_path(user)
+      assert_equal "Sam", user.reload.first_name
     end
+  end
+
+  test "a new password on your own user page keeps you signed in" do
+    sign_in @user
+    put admin_user_path(@user), params: { user: { current_password: PASSWORD, **NEW_PASSWORD } }
+
+    assert @user.reload.valid_password?(NEW_PASSWORD[:password])
+    get edit_admin_user_path(@user)
+    assert_response :success
+  end
+
+  test "an old sms address does not count as a change on your own user page" do
+    User.where(id: @user.id).update_all("email = 's1234567@sms.ed.ac.uk'")
+    sign_in User.find(@user.id)
+    put admin_user_path(@user), params: { user: { first_name: "Sam", email: "s1234567@sms.ed.ac.uk" } }
+
+    assert_redirected_to admin_user_path(@user)
+  end
+
+  test "the settings page sends you to your user page, unless you cannot open that" do
+    sign_in @user
+    get edit_user_registration_path
+    assert_redirected_to edit_admin_user_path(@user)
+    follow_redirect!
+    assert_select "main form[action=?] input[value=delete]", user_registration_path
+
+    former = FactoryBot.create(:user, email: "former@example.com", password: PASSWORD, password_confirmation: PASSWORD)
+    sign_in former
+    get edit_user_registration_path
+    assert_response :success
+    put user_registration_path, params: { user: { email: "new@example.com", current_password: PASSWORD } }
+    assert_equal "new@example.com", former.reload.unconfirmed_email
+    assert_match(/new@example\.com/, flash[:notice].to_s)
   end
 
   test "profile completion" do
@@ -115,7 +156,7 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
       sign_out @user unless logged_in
       get stop_link
       delete css_select("main form, form").find { |form| form["action"].include?("token=") }["action"]
-      follow_redirect!
+      follow_redirect! while response.redirect?
       assert_response :success
 
       sign_in @user.reload
@@ -193,7 +234,7 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
       patch second
       assert_equal "old@example.com", @user.reload.email
       assert_match(/too old/, flash[:alert].to_s)
-      get edit_user_registration_path
+      get edit_admin_user_path(@user)
       assert_select "form", text: /Waiting/, count: 0
     end
   end
@@ -215,7 +256,7 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
     request_change("new@example.com")
 
     assert_not_equal first, link
-    assert_match(/new@example\.com/, flash[:notice].to_s)
+    assert_match(/new@example\.com/, flash[:success].to_s)
   end
 
   test "an address in use is refused on the form, as before" do
@@ -233,7 +274,7 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
     Devise::Mailer.delivery_method = :refusing
     notices = capture_honeybadger_notices { request_change("new@example.com") }
 
-    assert_redirected_to edit_user_registration_path
+    assert_redirected_to admin_user_path(@user)
     assert_waiting_for "new@example.com", mails: []
     assert_equal 2, notices.size
   ensure
@@ -278,11 +319,11 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
   def request_change(address)
     ActionMailer::Base.deliveries.clear
     sign_in @user.reload
-    put user_registration_path, params: { user: { email: address, current_password: PASSWORD } }
+    put admin_user_path(@user), params: { user: { email: address, current_password: PASSWORD } }
   end
 
   def change_password
-    put user_registration_path, params: { user: { current_password: PASSWORD, **NEW_PASSWORD } }
+    put admin_user_path(@user), params: { user: { current_password: PASSWORD, **NEW_PASSWORD } }
   end
 
   def reset_password

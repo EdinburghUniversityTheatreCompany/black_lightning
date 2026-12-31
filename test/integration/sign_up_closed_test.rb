@@ -17,6 +17,7 @@ class SignUpClosedTest < ActionDispatch::IntegrationTest
 
     sign_in FactoryBot.create(:member)
     get "/users/edit"
+    follow_redirect! if response.redirect?
     assert_response :success
   end
 end
