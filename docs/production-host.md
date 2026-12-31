@@ -26,6 +26,19 @@ handshake. Any one of them alone would have been fine.
   `docker exec blacklightning-mysql mysqldump …` because the MySQL accessory publishes no port.
   **Rename that container and the backup fails silently.**
 
+## Who can reach what
+
+- **Only Cloudflare may open connections to ports 80 and 443** (`scripts/host/cloudflare-only.sh`,
+  installed on the host as `cloudflare-only.service`). Without it a visitor who knows the host's
+  address skips every Cloudflare rule and can fake `CF-Connecting-IP`. The list of Cloudflare's
+  ranges is fixed: when https://www.cloudflare.com/ips-v4 gains one, some visitors get Cloudflare's
+  521 or 522 page until the script has it too. **A domain that is not proxied by Cloudflare stops
+  working here.** `sudo cloudflare-only remove` undoes it.
+- **The site logs in to MySQL as `black_lightning`**, which has rights on its three databases and
+  nothing else (`scripts/host/create-database-user.sh`; the password is in
+  `config/credentials/mysql_app.key`, not in git). A new database for the site needs its own `GRANT`,
+  or `db:prepare` fails at boot. The backup still uses root.
+
 ## Traps
 
 - **Stopping MySQL cleanly.** `docker stop` does not: the container carries

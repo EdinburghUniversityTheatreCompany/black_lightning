@@ -40,7 +40,8 @@ builder:
 env:
   clear:
     RAILS_ENV: production
-    DATABASE_USERNAME: root
+    # Rights on the site's own databases only: scripts/host/create-database-user.sh.
+    DATABASE_USERNAME: black_lightning
     DATABASE_HOST: blacklightning-mysql
     SOLID_QUEUE_IN_PUMA: true
     RACK_TIMEOUT_SERVICE_TIMEOUT: 30
@@ -51,7 +52,7 @@ env:
     HONEYBADGER_ACTIVE_JOB_ATTEMPT_THRESHOLD: 2
   secret:
     - RAILS_MASTER_KEY
-    - MYSQL_ROOT_PASSWORD
+    - DATABASE_PASSWORD
     - SKYLIGHT_AUTHENTICATION
     - HONEYBADGER_API_KEY
 

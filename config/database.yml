@@ -51,7 +51,7 @@ production:
     database: bedlam_blacklightning_production
     pool: 5
     username: "<%= ENV['DATABASE_USERNAME'] %>"
-    password: "<%= ENV['MYSQL_ROOT_PASSWORD'] %>"
+    password: "<%= ENV['DATABASE_PASSWORD'] %>"
     host: "<%= ENV['DATABASE_HOST'] %>"
   queue:
     <<: *primary_production
