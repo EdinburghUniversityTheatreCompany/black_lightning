@@ -58,8 +58,8 @@ module Reimbursements
     def process(message)
       return handle_automated_sender(message) if automated_sender?(message)
 
-      person = store.person_by_email(message.from_address)
-      return handle_unknown_sender(message) if person.nil? || sent_by_another_account?(message, person)
+      person = payee_for(message.from_address)
+      return handle_unknown_sender(message) if person.nil?
       return handle_rate_limited_sender(message) if sender_over_daily_limit?(message)
 
       receipts = usable_receipts(message)
@@ -74,13 +74,17 @@ module Reimbursements
       # Leave the message unread; the next poll cycle retries it.
     end
 
-    # The payee's holder changed address and someone else signed up with the old one.
-    def sent_by_another_account?(message, person)
+    # As PersonLink resolves an account: its stored payee, then an address match no other account holds.
+    def payee_for(address)
+      match = store.person_by_email(address)
       # Compared as stored: find_by would turn an old sms.ed.ac.uk address into its ed.ac.uk twin.
-      return false if person.user&.email&.casecmp?(message.from_address)
+      return match if match&.user&.email&.casecmp?(address)
 
-      sender = User.find_by(email: message.from_address)
-      sender.present? && person.held_by_another?(sender)
+      sender = User.find_by(email: address)
+      return match if sender.nil?
+      return store.find_person(sender.reimbursements_person_id) if sender.reimbursements_person_id
+
+      match unless match&.held_by_another?(sender)
     end
 
     # Counted once per message id, so a message retried after a later failure does not inflate

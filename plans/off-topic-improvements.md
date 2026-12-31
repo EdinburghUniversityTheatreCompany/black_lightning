@@ -21,11 +21,13 @@ constraint, then dropping the `|| true`.
 **Foreign keys and unique indexes were audited on 2026-12-30** and are done (the seven
 `202612302300xx` to `202612302306xx` migrations).
 
-Still open around `users.reimbursements_person_id`, where a payee keeps the address it was created with:
+Still open around `users.reimbursements_person_id`:
 
-- **`Person#email` does not follow `User#email`**, so claim emails and owner reminders keep going to an
-  old address, which someone else may now have. Fix: copy the new address to the linked payee when an
-  account changes its own.
+- **An account email change needs no confirmation, and the payee follows it at once.** Anyone with a payee
+  can take the address of somebody who has neither account nor payee: that person's emailed receipts, a
+  budget import's owner cell and an expense import's submitter cell then resolve to the wrong payee. Fix:
+  Devise's `:confirmable` with `reconfirmable`, so an address counts once its inbox confirms it. Cheaper
+  and weaker: `send_email_changed_notification`, which only warns the old address.
 - **A payee no account is linked to goes to whoever signs up with its address**, claims and bank details
   included. That is also how a real first visit works, so closing it needs a rule, such as finance
   confirming the first link to a payee with claims.

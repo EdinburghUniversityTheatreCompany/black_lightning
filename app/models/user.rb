@@ -58,6 +58,8 @@
 #  fk_rails_...  (reimbursements_person_id => reimbursements_people.id)
 #
 class User < ApplicationRecord
+  include ErrorReporting
+
   # Paperclip's metadata, unused since the files moved to ActiveStorage. A later deploy drops them.
   self.ignored_columns += %w[avatar_content_type avatar_file_name avatar_file_size avatar_updated_at]
 
@@ -125,6 +127,16 @@ class User < ApplicationRecord
   # bank details (the association above only nullifies). The payee and its claims stay as
   # financial records.
   before_destroy :erase_reimbursements_bank_details, unless: :payee_moved
+
+  after_save :move_payee_to_own_email, if: :saved_change_to_email?
+
+  # Given to accounts with no address (the imports) or about to be merged away (absorb).
+  PLACEHOLDER_EMAIL = /\A(unknown|temp)_.*@bedlamtheatre\.co\.uk\z/i
+
+  # The People screen flags the payee too: Honeybadger stays quiet about an open fault.
+  class PayeeEmailNotMoved < StandardError
+    def initialize = super("An account changed address and its payee kept the old one")
+  end
 
   # Set by absorb: without its link, the merged account could match someone else's payee by email.
   attr_accessor :payee_moved
@@ -482,6 +494,8 @@ class User < ApplicationRecord
     ActiveRecord::Base.transaction do
       # Both can match by email, so before either email moves.
       own_payee, source_payee = reimbursements_payee, source_user.reimbursements_payee
+      # Linked first, so that it follows our address.
+      update_column(:reimbursements_person_id, own_payee.id) if own_payee
       park_source_email = -> { source_user.update_column(:email, "temp_#{SecureRandom.hex(8)}@bedlamtheatre.co.uk") }
 
       keep_from_source.each do |field|
@@ -534,8 +548,9 @@ class User < ApplicationRecord
       if own_payee.nil? && source_payee
         source_user.update_column(:reimbursements_person_id, nil)
         source_user.payee_moved = true
+        update_column(:reimbursements_person_id, source_payee.id)
+        move_payee_to_own_email
       end
-      update_column(:reimbursements_person_id, (own_payee || source_payee)&.id)
 
       source_user.group_licences.each do |licence|
         # Never absorb Admin. Stopping non-admins absorbing admins belongs in CanCanCan.
@@ -747,6 +762,23 @@ class User < ApplicationRecord
 
     match = Reimbursements::Person.find_by(email: email)
     match unless match&.held_by_another?(self)
+  end
+
+  # The stored link only: a payee that merely matches the old address may be someone else's.
+  # One payee per address, so a taken one stays put: refusing would block the account change, and
+  # merging would join two people's claims and bank details.
+  def move_payee_to_own_email
+    payee = reimbursements_person
+    return if payee.nil? || email.match?(PLACEHOLDER_EMAIL)
+
+    payee.email = email
+    payee.save!(validate: false) # imported payees can have no name; the unique index is the check
+  rescue ActiveRecord::RecordNotUnique
+    payee.restore_attributes
+    ActiveRecord.after_all_transactions_commit do
+      log_and_notify("Payee #{payee.id} kept its address when account #{id} changed", PayeeEmailNotMoved.new,
+                     context: { user_id: id, payee_id: payee.id })
+    end
   end
 
   # News would block the source's deletion; the rest would lose their name with it.

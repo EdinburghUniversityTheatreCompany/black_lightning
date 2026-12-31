@@ -54,6 +54,8 @@
       <dt><%= render BadgeComponent.new(type: :secondary, pill: true).with_content("Unverified") %></dt>
       <dd>Nobody has confirmed them yet. The correct end state for a budget owner who
           never claims.</dd>
+      <dt><%= render BadgeComponent.new(type: :warning, pill: true).with_content("Account email differs") %></dt>
+      <dd>Emails about their claims go to the address shown here, not the one on their account.</dd>
     </dl>
   </details>
 <% end %>
@@ -91,6 +93,9 @@
             <% else %>
               <%= render BadgeComponent.new(type: :secondary, pill: true).with_content("Unverified") %>
             <% end %>
+            <% if person.account_email_differs? %>
+              <%= render BadgeComponent.new(type: :warning, pill: true).with_content("Account email differs") %>
+            <% end %>
             <% if claims.positive? %>
               <%= link_to pluralize(claims, "claim"),
                           admin_reimbursements_expense_edits_path(person: person.record_id),
@@ -101,6 +106,13 @@
           </summary>
 
           <div class="border-t border-gray-200 px-3 py-3">
+            <% if person.account_email_differs? %>
+              <p class="mb-3 text-sm">
+                Their account uses <strong><%= person.user.email %></strong>, but emails about their claims go to
+                <strong><%= person.email.presence || "nobody" %></strong>. If that is wrong, ask the IT Subcommittee
+                (it@bedlamtheatre.co.uk) to change it.
+              </p>
+            <% end %>
             <% error_id = "bank_details_error_#{person.record_id}" if editing && @edit_error.present? %>
             <%# The fields hold the REAL values, hidden as a password rather than
                 masked: masking would invite saving "****4958" as an account number. %>

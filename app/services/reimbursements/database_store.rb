@@ -144,7 +144,7 @@ module Reimbursements
     # after "Zoe", unlike every other ordered list in the portal).
     def people
       @people ||=
-        Person.includes(:payment_details)
+        Person.includes(:payment_details, :user)
               .order(Arel.sql("CASE WHEN name IS NULL OR name = '' THEN 1 ELSE 0 END"), :name, :id)
               .to_a
     end

@@ -46,6 +46,29 @@ class UserAbsorbTest < ActiveSupport::TestCase
     assert_equal own, @target_user.reload.reimbursements_person
   end
 
+  test "absorb moves the target's unlinked payee along when it takes the source's email" do
+    own = payee_with_bank_details(@target_user.email)
+    address = @source_user.email
+
+    assert @target_user.absorb(@source_user, keep_from_source: [ "email" ])[:success]
+
+    assert_equal address, own.reload.email
+  end
+
+  test "absorb never leaves a payee on a parked address" do
+    [ [], [ "email" ] ].each do |kept|
+      target = FactoryBot.create(:member, email: "unknown_#{kept.size}@bedlamtheatre.co.uk")
+      source = FactoryBot.create(:member)
+      address = source.email
+      payee = payee_with_bank_details("before-#{kept.size}@example.com", holder: source)
+
+      assert target.absorb(source, keep_from_source: kept)[:success]
+
+      assert_equal address, target.reload.email
+      assert_equal address, payee.reload.email, "kept #{kept}"
+    end
+  end
+
   test "absorb moves the source's payee and erases no other, whichever email is kept" do
     [ [], [ "email" ] ].each do |kept|
       target, source = FactoryBot.create_list(:member, 2)
@@ -54,7 +77,8 @@ class UserAbsorbTest < ActiveSupport::TestCase
 
       assert target.absorb(source, keep_from_source: kept)[:success]
 
-      assert_equal "old-#{kept.size}@example.com", moved.reload.email
+      # Kept, the source's address is the bystander's, so the payee stays where it was.
+      assert_equal kept.empty? ? target.email : "old-1@example.com", moved.reload.email
       assert_no_match(/\Atemp_/, source.email) if kept.empty? # the deletion's history keeps the address
       assert_equal moved, target.reload.reimbursements_person, "kept #{kept}"
       [ moved, bystander ].each { |payee| assert_predicate payee.reload.payment_details, :present?, "kept #{kept}" }

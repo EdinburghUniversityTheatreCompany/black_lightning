@@ -39,6 +39,18 @@ module Admin
       assert_includes response.body, "Duplicate name or email detected"
     end
 
+    test "the registry flags a payee whose account uses another address" do
+      FactoryBot.create(:user, email: "vic.new@example.com").update_column(:reimbursements_person_id, @valid_person.id)
+      FactoryBot.create(:user, email: "ivy@example.com").update_column(:reimbursements_person_id, @invalid_person.id)
+      sign_in @user
+
+      get :index
+
+      assert_select "#person-#{@valid_person.id} summary", text: /Account email differs/
+      assert_select "#person-#{@valid_person.id}", text: /vic\.new@example\.com/
+      assert_select "#person-#{@invalid_person.id} summary", text: /Account email differs/, count: 0
+    end
+
     # Every write comes back with that person's row open and scrolled to.
     def assert_redirected_to_person(person)
       assert_redirected_to admin_reimbursements_people_path(person: person.record_id,

@@ -44,7 +44,7 @@ class UserReimbursementsErasureTest < ActiveSupport::TestCase
   end
 
   test "deleting an account leaves the bank details of a payee another account holds" do
-    @user.update!(email: "moved@example.com")
+    @user.update_column(:email, "moved@example.com") # past the callback that moves the payee
     newcomer = FactoryBot.create(:user, email: @person.email)
 
     newcomer.destroy!

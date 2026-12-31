@@ -119,6 +119,17 @@ module Reimbursements
       assert_match(/isn't in our submitter list/, @mailbox.replies.last.last)
     end
 
+    test "a receipt goes to the sending account's own payee, not one that only has its address" do
+      setup_job(messages: [ inbound_message(from: "taken@example.com") ], attachments: { "msg1" => [ PDF_ATTACHMENT ] })
+      other = create_reimbursements_person(name: "Other", email: "taken@example.com")
+      FactoryBot.create(:user, email: "taken@example.com", reimbursements_person: @person)
+
+      MailboxPollJob.perform_now
+
+      assert_equal 1, @person.expenses.count
+      assert_equal 0, other.expenses.count
+    end
+
     # Lookups turn sms.ed.ac.uk into ed.ac.uk, but older accounts still store the first.
     test "a holder on an old sms address is not mistaken for the account on its ed.ac.uk twin" do
       setup_job(messages: [ inbound_message(from: "s1234567@sms.ed.ac.uk") ], attachments: { "msg1" => [ PDF_ATTACHMENT ] })

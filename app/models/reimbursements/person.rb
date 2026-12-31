@@ -51,7 +51,12 @@ module Reimbursements
       sort_code.present? && account_number.present?
     end
 
-    # +account+ can match on email alone, after the holder changed address.
+    # The payee follows its account's address, unless another payee held the new one.
+    def account_email_differs?
+      user.present? && !user.email.match?(::User::PLACEHOLDER_EMAIL) && !user.email.casecmp?(email.to_s.strip)
+    end
+
+    # +account+ can match on email alone, where the holder's address differs.
     def held_by_another?(account) = user.present? && user != account
 
     # What to write when +actor+ saves this pair, or nil if it is the one already
