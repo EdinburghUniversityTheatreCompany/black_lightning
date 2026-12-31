@@ -88,7 +88,8 @@ let_through() { ipt -L "$CHAIN" -n -v -x | awk '$3 == "RETURN" { n += $1 } END {
 
 put_back() {
   trap - INT TERM HUP
-  echo "$1, so everything is being put back." >&2
+  # A dropped ssh connection makes this echo fail, which would skip the undo.
+  echo "$1, so everything is being put back." >&2 || true
   remove
   exit 1
 }
