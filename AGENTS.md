@@ -353,6 +353,14 @@ run `mise install && hk install` once.
   in production: always pass a `with:` that renders 429 (as `MarkdownController` does). Its
   counters live in `Rails.cache`, one memory store per test process, so the action's test class
   clears it in setup.
+- **Sign-in is limited in `Users::SessionsController`, with `prepend: true`**: once Devise allows the
+  form's params, any `current_user`, in a before_action or a layout, checks the password. Behind
+  Cloudflare `remote_ip` is an edge address shared by many visitors, so key on `CF-Connecting-IP`,
+  which anyone reaching the server directly can fake: always add a limit that does not use it.
+- **An error page shows its exception only to `can?(:view_details, :errors)`**
+  (`ApplicationController#written_for_visitors?`): a visitor sees messages we wrote, and a reference
+  (the request id) that the log and Honeybadger carry. Raise `RecordNotFound` or `AccessDenied` with
+  a message when the visitor should read it.
 - **A JSON endpoint a signed-in page calls must `skip_before_action :require_profile_completion!`**,
   or a user with an incomplete profile gets the completion page's HTML, and that page's own editor
   breaks.

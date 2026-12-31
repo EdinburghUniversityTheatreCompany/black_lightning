@@ -10,7 +10,7 @@ class ErrorPagesTest < ActionDispatch::IntegrationTest
 
     assert_response :internal_server_error
     assert_match "We have been informed.", response.body
-    assert_match "something went wrong", response.body
+    assert_no_match "something went wrong", response.body
     assert_no_match PAGE_NOT_FOUND, response.body
   end
 
@@ -19,6 +19,19 @@ class ErrorPagesTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_match PAGE_NOT_FOUND, response.body
+  end
+
+  test "a visitor sees what we wrote about a missing page, not the query behind it" do
+    [ failure("Couldn't find Show with [WHERE `events`.`slug` = ?]", ActiveRecord::RecordNotFound, "Show"),
+      failure("There is no file attached.", ActiveRecord::RecordNotFound) ].zip([ false, true ]).each do |exception, shown|
+      get "/404", env: { "action_dispatch.exception" => exception }
+
+      assert_equal shown, response.body.include?(ERB::Util.html_escape(exception.message)), exception.message
+      assert_equal shown, response.body.include?("Errors:")
+    end
+
+    get "/404.json", env: { "action_dispatch.exception" => failure("secret", ActiveRecord::RecordNotFound, "Show"), "HTTP_ACCEPT" => "application/json" }
+    assert_no_match "secret", response.body
   end
 
   test "the error routes do not shadow the static pages" do
@@ -31,8 +44,8 @@ class ErrorPagesTest < ActionDispatch::IntegrationTest
 
   # Raised rather than built, so that a failing assertion can print the exception's backtrace
   # instead of blowing up on a nil one.
-  def failure(message, klass = StandardError)
-    raise klass, message
+  def failure(message, klass = StandardError, *details)
+    raise klass.new(message, *details)
   rescue klass => e
     e
   end

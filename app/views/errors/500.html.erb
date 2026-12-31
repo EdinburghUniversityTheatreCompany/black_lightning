@@ -1,8 +1,9 @@
-<% error_header = "Sorry#{" #{current_user.first_name}" if current_user&.first_name.present?}, there was a problem fetching this page: #{@error_type}" %>
+<% error_header = "Sorry#{" #{current_user.first_name}" if current_user&.first_name.present?}, there was a problem fetching this page#{": #{@error_type}" if @error_type}" %>
 
 <%= render '/errors/template', error_header: error_header do %>
   <p>
-    We have been informed. Please contact the IT Subcommittee at <%= mail_to @support_email, @support_email %> for assistance.
+    We have been informed. Please contact the IT Subcommittee at <%= mail_to @support_email, @support_email %> for assistance, and mention this
+    reference: <code><%= request.request_id %></code>
   </p>
 
   <p>

@@ -137,12 +137,12 @@ class ApplicationController < ActionController::Base
     # Prepares the flash by turning all messages into arrays and merging the 'alerts' into the 'errors'.
     standardise_flash
 
-    # Add the current error that caused the application to halt to the error flash.
-    # Compact removes any nil values.
-    @error_messages = [ exception.message.gsub(Rails.root.to_s, "") ]
+    show_details = can?(:view_details, :errors)
+    @error_messages = []
+    @error_messages << exception.message.gsub(Rails.root.to_s, "") if show_details || written_for_visitors?(exception)
     @error_messages += flash[:error] if flash[:error].present?
 
-    @error_type = exception.class
+    @error_type = exception.class if show_details
 
     # Errors and alerts are already rendered in the page body using the @error_summary, so we do not need to also render them as alerts.
     flash.delete(:error)
@@ -150,8 +150,17 @@ class ApplicationController < ActionController::Base
 
     respond_to do |type|
       type.html { render template: template, status: status_code, layout: helpers.current_environment(request.fullpath) }
-      type.json { render json: { error: @error_messages }, status: status_code }
+      type.json { render json: { error: @error_messages.presence || [ Rack::Utils::HTTP_STATUS_CODES[status_code] ] }, status: status_code }
       type.all  { render body: nil, status: status_code }
+    end
+  end
+
+  # Other messages can hold SQL, column names or someone's data.
+  def written_for_visitors?(exception)
+    case exception
+    when CanCan::AccessDenied, ActionController::RoutingError then true
+    when ActiveRecord::RecordNotFound then exception.model.nil? # Rails names the model, we never do
+    else false
     end
   end
 

@@ -11,7 +11,7 @@ class ErrorsControllerTest < ActionController::TestCase
     end
   end
 
-  test "reports the exception that was being handled" do
+  test "shows an admin the exception that was being handled, and a visitor nothing of it" do
     exception = begin
       raise ArgumentError, "the show could not be converted"
     rescue ArgumentError => e
@@ -23,6 +23,11 @@ class ErrorsControllerTest < ActionController::TestCase
     get :show, params: { status: "500" }
 
     assert_response :internal_server_error
+    assert_no_match(/could not be converted|ArgumentError/, response.body)
+
+    sign_in FactoryBot.create(:admin)
+    get :show, params: { status: "500" }
+
     assert_match "the show could not be converted", response.body
     assert_match "ArgumentError", response.body
   end
@@ -33,6 +38,6 @@ class ErrorsControllerTest < ActionController::TestCase
     get :show, params: { status: "500" }
 
     assert_response :internal_server_error
-    assert_match "Internal Server Error", response.body
+    assert_match "We have been informed.", response.body
   end
 end
