@@ -51,10 +51,12 @@ login fails to match it, tries to insert, and dies on the unique-email constrain
 *"the email address is already used for a different account in this system."* Accounts appear on
 first login and only then.
 
-**The identity claim is `email`, not `sub`** — 686 of 686 SSO customers carry an email address in
-`external_identifier`, so that is the join key.
+**The identity claim is `shop_login_id`, never `sub` or `email`.** `User#pretix_login` is the address
+the person first signed in with (every `external_identifier` of the first 686 accounts), and it stays
+when their email changes. pretix reads the email from its own `email` field and copies it onto the
+account at each login. See [The shop login](#the-shop-login).
 
-**Switching the claim to `sub` would lock all 686 members out of the shop.** Not orphan them —
+**Switching the claim to `sub` would lock every member out of the shop.** Not orphan them, but
 lock them out. pretix derives the account key as `sha256(claim + '@' + provider_pk)`, so changing
 the claim changes every identifier at once. On each member's next login the lookup misses, pretix
 tries to insert a new customer carrying the same address, that violates
@@ -75,9 +77,6 @@ identity in **three** places:
 
 Freeing the email by anonymising the old customer is not a way out either: `anonymize()` runs
 `self.orders.all().update(customer=None)`, severing every order from its owner, irreversibly.
-
-Because the claim cannot move, the fragility is handled on our side instead — see
-[The stored customer link](#the-stored-customer-link).
 
 **There are no customer or membership webhooks**, so nothing here can be event-driven from
 pretix's side. See [Triggers](#triggers).
@@ -147,6 +146,26 @@ backwards over a lapsed year cannot grant anything.
 pretix stops carrying any record of *which years* a person was a member — the website's archived
 roles (`member 24/25`) become the only history. Acceptable while the website is the source of
 truth, but it means membership counts can no longer be reported out of pretix.
+
+## The shop login
+
+`users.pretix_login_id` is what pretix gets as the user ID. NULL means "their email".
+
+- **It is written when the email first changes** (`User#keep_pretix_login`), with the old address,
+  exactly as it was sent: pretix hashes it, so case and `@sms.ed.ac.uk` count.
+- **Whoever takes a freed address gets `user-<uuid>`**, or they would open the first person's account.
+  Until the first person's next shop login pretix still holds that address for them, so the newcomer's
+  login is refused with "already used for a different account".
+- **Moving to an address with its own shop account switches to that account**
+  (`Pretix::CheckLoginJob`), as pretix refuses an email another customer holds. Two accounts cannot
+  be merged, so the orders of the other one stay there.
+- **The nightly reconcile fills it in for people who moved before it existed**
+  (`MembershipSync#keep_first_accounts`), from the stored link, unless their current address already
+  has an account.
+- **The claim goes to the shop only** (`Pretix::ShopLogin.claim_for`): it can be an old address.
+
+**pretix side:** Organizer → Customer accounts → SSO providers → the Bedlam provider, "User ID field"
+= `shop_login_id`, "Email field" = `email`. Setting the first back to `email` undoes this.
 
 ## The stored customer link
 
@@ -327,6 +346,3 @@ grant themselves a membership.
   automatic and takes about a minute. Worth saying out loud in whatever announcement ships with
   this. Measured 2026-08-26: of 642 resolvable customers, 71 would be created, 117 extended, 5
   deduplicated.
-- An email change before a person's first match (no stored link yet) still orphans their customer:
-  the stored link only covers people matched once already. Warning on email change, or reconciling
-  orphaned customers by matching a former email, would both work; neither is specified here.

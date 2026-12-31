@@ -39,6 +39,7 @@
 #  updated_at                    :datetime         not null
 #  airtable_person_id            :string(255)
 #  associate_id                  :string(255)
+#  pretix_login_id               :string(255)
 #  reimbursements_cost_centre_id :bigint
 #  reimbursements_person_id      :bigint
 #  student_id                    :string(255)
@@ -51,6 +52,7 @@
 #  index_users_on_email                          (email) UNIQUE
 #  index_users_on_last_name                      (last_name)
 #  index_users_on_pretix_customer_identifier     (pretix_customer_identifier) UNIQUE
+#  index_users_on_pretix_login_id                (pretix_login_id) UNIQUE
 #  index_users_on_profile_completed_at           (profile_completed_at)
 #  index_users_on_reimbursements_cost_centre_id  (reimbursements_cost_centre_id)
 #  index_users_on_reimbursements_person_id       (reimbursements_person_id) UNIQUE
@@ -71,7 +73,7 @@ class User < ApplicationRecord
   validates :email, :encrypted_password, :reset_password_token, :current_sign_in_ip, :last_sign_in_ip,
             :first_name, :last_name, :phone_number, :username,
             :remember_token, :student_id, :associate_id, :calendar_token, :calendar_email,
-            :profile_completion_salt, :unconfirmed_email, :confirmation_token, length: { maximum: 255 }
+            :profile_completion_salt, :unconfirmed_email, :confirmation_token, :pretix_login_id, length: { maximum: 255 }
   validates :bio, length: { maximum: 16777215 }
   before_save :unify_numbers
   before_save :ensure_profile_completion_salt
@@ -97,6 +99,8 @@ class User < ApplicationRecord
   # Below devise, whose before_update puts the old address back until the new one is confirmed.
   before_validation :extract_student_id_from_email, on: :create # replaces a mistyped id
   before_update :extract_student_id_from_email, if: :email_changed?
+  before_create :keep_pretix_login
+  before_update :keep_pretix_login, if: :email_changed?
   before_update :cancel_pending_email
   before_update :forget_remembered_browsers, if: :encrypted_password_changed?
   has_secure_token :calendar_token
@@ -141,6 +145,7 @@ class User < ApplicationRecord
   before_destroy :erase_reimbursements_bank_details, unless: :payee_moved
 
   after_save :move_payee_to_own_email, if: :saved_change_to_email?
+  after_update :check_pretix_login, if: :saved_change_to_email?
 
   # Given to accounts with no address (the imports) or about to be merged away (absorb).
   PLACEHOLDER_EMAIL = /\A(unknown|temp)_.*@bedlamtheatre\.co\.uk\z/i
@@ -781,7 +786,26 @@ class User < ApplicationRecord
     update_column(:calendar_token, SecureRandom.base58(24))
   end
 
+  # What the ticket shop knows this account by. It never moves, so a new address keeps the orders.
+  def pretix_login = pretix_login_id || email
+
   private
+
+  def keep_pretix_login
+    return if pretix_login_id
+
+    if email_was.present? && !email_was.match?(PLACEHOLDER_EMAIL)
+      self.pretix_login_id = email_was
+    elsif User.exists?(pretix_login_id: email)
+      # The address once belonged to someone whose shop account still answers to it.
+      self.pretix_login_id = "user-#{SecureRandom.uuid}"
+    end
+  end
+
+  def check_pretix_login
+    id = self.id
+    ActiveRecord.after_all_transactions_commit { Pretix::CheckLoginJob.enqueue_for(id) }
+  end
 
   # As PersonLink resolves it: the stored link, then an email match no other account holds.
   protected def reimbursements_payee

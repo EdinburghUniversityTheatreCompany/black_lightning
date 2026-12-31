@@ -450,4 +450,65 @@ class Pretix::MembershipSyncTest < ActiveSupport::TestCase
 
     assert_raises(Pretix::Client::AuthError) { Pretix::MembershipSync.new(client: client).reconcile_all }
   end
+
+  # --- people whose address changed --------------------------------------------
+
+  def move(user, address)
+    user.skip_reconfirmation!
+    user.update!(email: address)
+  end
+
+  test "a member who changed address is found by their first login, linked or not" do
+    old = member.email
+    move member, "new@example.com"
+    [ old, "new@example.com" ].each do |shop_email| # pretix learns the new address at the next login
+      member.update_column(:pretix_customer_identifier, nil)
+      client = FakeClient.new(customers: [ customer_hash(shop_email, identifier: "FIRST", external_identifier: old) ])
+      assert_equal :created, Pretix::MembershipSync.new(client: client).sync_user(member.reload), shop_email
+
+      member.update_column(:pretix_customer_identifier, nil)
+      client = FakeClient.new(customers: [ customer_hash(shop_email, identifier: "FIRST", external_identifier: old) ])
+      assert_equal 1, Pretix::MembershipSync.new(client: client).reconcile_all[:created], shop_email
+    end
+  end
+
+  test "whoever takes a freed address does not get the first person's shop account" do
+    old = non_member.email
+    move non_member, "new@example.com"
+    taker = FactoryBot.create(:member, email: old)
+    client = FakeClient.new(customers: [ customer_hash(old, identifier: "FIRST") ])
+
+    assert_equal :no_identifier, Pretix::MembershipSync.new(client: client).sync_user(taker)
+    Pretix::MembershipSync.new(client: client).reconcile_all
+    assert_empty client.writes
+    assert_equal "FIRST", non_member.reload.pretix_customer_identifier
+  end
+
+  test "the reconcile keeps the first account of someone who moved before logins were kept" do
+    member.update_columns(email: "new@example.com", pretix_customer_identifier: "FIRST")
+    customers = [ customer_hash("Old@example.com", identifier: "FIRST") ]
+    Pretix::MembershipSync.new(client: FakeClient.new(customers: customers)).reconcile_all
+
+    assert_equal "Old@example.com", member.reload.pretix_login
+  end
+
+  test "the reconcile keeps an sms account, which the ed.ac.uk address does not open" do
+    member.update_columns(email: "s1234567@ed.ac.uk", pretix_customer_identifier: "FIRST")
+    sms = customer_hash("s1234567@sms.ed.ac.uk", identifier: "FIRST")
+    Pretix::MembershipSync.new(client: FakeClient.new(customers: [ sms ])).reconcile_all
+    assert_equal "s1234567@sms.ed.ac.uk", member.reload.pretix_login
+
+    member.update_column(:pretix_login_id, nil)
+    twin = customer_hash("s1234567@ed.ac.uk", identifier: "SECOND")
+    Pretix::MembershipSync.new(client: FakeClient.new(customers: [ sms, twin ])).reconcile_all
+    assert_equal "s1234567@ed.ac.uk", member.reload.pretix_login
+  end
+
+  test "the reconcile does not hand out an address that is someone else's now" do
+    member.update_columns(email: "new@example.com", pretix_customer_identifier: "FIRST")
+    FactoryBot.create(:user, email: "old@example.com")
+    Pretix::MembershipSync.new(client: FakeClient.new(customers: [ customer_hash("old@example.com", identifier: "FIRST") ])).reconcile_all
+
+    assert_equal "new@example.com", member.reload.pretix_login
+  end
 end

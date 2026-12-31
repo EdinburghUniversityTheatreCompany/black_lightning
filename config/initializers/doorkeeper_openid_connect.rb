@@ -68,6 +68,11 @@ if creds.present? && creds[:issuer].present?
         scopes.exists?(:email) ? true : ""
       end
 
+      # pretix's "user ID" field. Never point it at sub or email: see docs/pretix/membership-sync.md.
+      claim :shop_login_id, scope: :email do |resource_owner, _scopes, access_token|
+        Pretix::ShopLogin.claim_for(resource_owner, access_token.application)
+      end
+
       claim :full_name do |resource_owner, scopes|
         scopes.exists?(:profile) ? resource_owner.name_or_default : ""
       end

@@ -1380,9 +1380,9 @@ roles by `Pretix::MembershipSync`. Full detail in
 - **Never read memberships from one whole-shop list; read per customer.** pretix pages them with no
   unique tiebreaker or `ordering` parameter, so `LIMIT`/`OFFSET` repeats and drops rows, and a
   dropped member would get a new membership minted every night.
-- **The SSO identity claim is `email`, not `sub`; switching it locks every member out of the shop,
-  unrecoverably** (every `identifier` re-hashes and logins die on the duplicate email; anonymising
-  to free the email severs every order from its owner). Read the doc first.
+- **The SSO identity claim is `shop_login_id` (`User#pretix_login`), the first address a person used.
+  Never point pretix at `sub` or change a stored `pretix_login_id`**: that locks the member out of
+  the shop or into an empty account, and two shop accounts cannot be merged. Read the doc first.
 - **Lookups resolve by `users.pretix_customer_identifier` first, email second.** The link is
   written only on the email path, so a stale one re-points and a working one is never disturbed
   (people with two pretix accounts would flip-flop otherwise).

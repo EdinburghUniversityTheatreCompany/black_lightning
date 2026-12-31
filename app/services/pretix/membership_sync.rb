@@ -63,12 +63,12 @@ module Pretix
 
       guarded(user.email) do
         linked = @client.customer(user.pretix_customer_identifier)
-        customer = linked.presence || @client.customer_by_email(user.email)
+        customer = linked.presence || @client.customer_by_email(user.email) || customer_by_old_email(user)
         next skipped(:no_customer) if customer.blank?
         # Only for an email match: a linked customer is this person by
         # construction, and requiring the emails to agree would undo the link on
         # the very address change it exists to survive.
-        if linked.blank? && external_email(customer) != normalize(user.email)
+        if linked.blank? && !signs_in_to?(customer, user)
           next skipped(:no_identifier)
         end
 
@@ -90,9 +90,11 @@ module Pretix
       customers = @client.customers
       users = users_by_email(customers)
       linked_users = users_by_link(customers)
+      logins = users_by_login(customers)
+      keep_first_accounts(customers, users, linked_users)
 
       customers.each do |customer|
-        result = reconcile_customer(customer, users, linked_users)
+        result = reconcile_customer(customer, users, linked_users, logins)
         counts[result.outcome] += 1
         counts[:duplicates_expired] += result.duplicates_expired
       end
@@ -102,9 +104,36 @@ module Pretix
 
     private
 
-    def reconcile_customer(customer, users, linked_users)
+    # People who changed address before pretix_login_id existed, and the @sms.ed.ac.uk accounts:
+    # without this their next login opens a second, empty account. Someone who already has an account
+    # under their current address keeps using that one.
+    def keep_first_accounts(customers, users, linked_users)
+      # Not normalised: an @sms.ed.ac.uk account does not answer to the @ed.ac.uk address.
+      holders = Hash.new { |hash, address| hash[address] = Set.new }
+      customers.each do |customer|
+        customer.values_at("email", "external_identifier").compact_blank.each { |address| holders[address.downcase] << customer["identifier"] }
+      end
+
+      customers.each do |customer|
+        user = linked_users[customer["identifier"]]
+        login = customer["external_identifier"]
+        next if user.nil? || user.pretix_login_id || login.blank? || login == user.email
+        next if holders[user.email.downcase].any? { |identifier| identifier != customer["identifier"] }
+        next unless [ nil, user ].include?(users[normalize(login)]) # that address is someone else's now
+
+        remember_login(user, login)
+      end
+    end
+
+    def remember_login(user, login)
+      user.update_column(:pretix_login_id, login)
+    rescue ActiveRecord::RecordNotUnique
+      user.restore_attributes
+    end
+
+    def reconcile_customer(customer, users, linked_users, logins)
       identifier = customer["identifier"]
-      user = user_for(customer, by_email: users, by_link: linked_users)
+      user = user_for(customer, by_email: users, by_link: linked_users, by_login: logins)
       email = external_email(customer)
 
       if user.nil?
@@ -209,8 +238,31 @@ module Pretix
 
     # The stored link wins over the email, so a member who changed address
     # since their first login is still recognised.
-    def user_for(customer, by_email:, by_link:)
-      by_link[customer["identifier"]] || by_email[external_email(customer)]
+    def user_for(customer, by_email:, by_link:, by_login:)
+      login = customer["external_identifier"]
+      known = by_link[customer["identifier"]] || (by_login[normalize(login)] if login.present?)
+      return known if known
+
+      user = by_email[external_email(customer)]
+      user if user && signs_in_to?(customer, user)
+    end
+
+    # The address of an SSO account may since have passed to someone else, who has a login of their own.
+    def signs_in_to?(customer, user)
+      login = normalize(customer["external_identifier"])
+      login ? login == normalize(user.pretix_login) : normalize(customer["email"]) == normalize(user.email)
+    end
+
+    # pretix learns a new address only at the next login.
+    def customer_by_old_email(user)
+      @client.customer_by_email(user.pretix_login_id) if user.pretix_login_id.to_s.include?("@")
+    end
+
+    def users_by_login(customers)
+      logins = customers.filter_map { |customer| customer["external_identifier"].presence }
+      return {} if logins.empty?
+
+      User.includes(:groups).where(pretix_login_id: logins).index_by { |user| normalize(user.pretix_login_id) }
     end
 
     # One query each, not one per customer.

@@ -38,6 +38,20 @@ class PretixLoginSyncTest < ApplicationIntegrationTest
     end
   end
 
+  test "pretix gets a login that never moves beside the current email, and no other client gets it" do
+    @user.skip_reconfirmation!
+    first = @user.email
+    @user.update!(email: "moved@example.com")
+    other = FactoryBot.create(:doorkeeper_application, redirect_uri: "https://example.com/callback")
+
+    assert_equal [ "moved@example.com", first ], user_info(@application).values_at("email", "shop_login_id")
+    assert_equal [ "moved@example.com", nil ], user_info(other).values_at("email", "shop_login_id")
+  end
+
+  test "someone who never moved is known to pretix by their email, as before" do
+    assert_equal @user.email, user_info(@application)["shop_login_id"]
+  end
+
   test "nothing is enqueued when pretix is not configured" do
     ENV["PRETIX_API_TOKEN"] = nil
     login_as @user
@@ -48,6 +62,14 @@ class PretixLoginSyncTest < ApplicationIntegrationTest
   end
 
   private
+
+  # pretix asks for these scopes at least.
+  def user_info(application)
+    token = Doorkeeper::AccessToken.create!(application: application, resource_owner_id: @user.id, scopes: "openid email", expires_in: 600)
+    get "/oauth/userinfo", headers: { "Authorization" => "Bearer #{token.token}" }
+    assert_response :success
+    response.parsed_body
+  end
 
   def authorize!(application = @application)
     get "/oauth/authorize", params: {
