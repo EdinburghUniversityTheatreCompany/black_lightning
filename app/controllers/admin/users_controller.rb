@@ -166,7 +166,8 @@ class Admin::UsersController < AdminController
     perm_params.delete(:password) if drop_password
 
     # An orphan confirmation would fail Devise's confirmation validation.
-    perm_params.delete(:password_confirmation) if password_confirmation.blank? || drop_password
+    # On your own page it should: there it catches a mistyped password.
+    perm_params.delete(:password_confirmation) if drop_password || (password_confirmation.blank? && !own_account?)
 
     perm_params.push(group_ids: []) if current_user.admin?
 
@@ -188,10 +189,14 @@ class Admin::UsersController < AdminController
 
   def ask_for_current_password
     @title = edit_title
+    submitted = update_params
     # Assigning group_ids to a saved record writes them at once.
-    @user.assign_attributes(update_params.except(:group_ids))
+    @user.assign_attributes(submitted.except(:group_ids, :avatar))
     @user.validate
-    @user.errors.add(:current_password, "is needed to change your email or password")
+    @user.errors.add(:current_password, params.dig(:user, :current_password).present? ? "is not right" : "is needed to change your email or password")
+    # The browser empties these fields.
+    @user.errors.add(:password, "was not saved. Enter your new password again") if submitted.key?(:password)
+    @user.errors.add(:avatar, "was not saved. Choose your picture again") if submitted[:avatar].present?
     render :edit, status: :unprocessable_entity
   end
 

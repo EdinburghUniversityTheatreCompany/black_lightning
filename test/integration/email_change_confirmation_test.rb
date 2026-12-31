@@ -46,7 +46,7 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
         { email: "new@example.com", current_password: { x: "y" } } ].each do |change|
         put admin_user_path(user), params: { user: { first_name: "Sam", **change } }
         assert_response :unprocessable_entity
-        assert_select "main form", /is needed to change your email or password/
+        assert_select "main form", /Current password is (needed to change your email or password|not right)/
         assert_select "main input[name='user[first_name]'][value=Sam]"
         assert_equal before, User.find(user.id).attributes.slice(*before.keys)
       end
@@ -55,6 +55,25 @@ class EmailChangeConfirmationTest < ActionDispatch::IntegrationTest
       assert_redirected_to admin_user_path(user)
       assert_equal "Sam", user.reload.first_name
     end
+  end
+
+  test "a new password typed once is refused on your own user page" do
+    sign_in @user
+    put admin_user_path(@user), params: { user: { current_password: PASSWORD, password: "a typing mistake", password_confirmation: "" } }
+
+    assert_response :unprocessable_entity
+    assert @user.reload.valid_password?(PASSWORD)
+  end
+
+  test "a refused save says what went wrong and what to enter again" do
+    sign_in @user
+    avatar = fixture_file_upload(Rails.root.join("test/test.png"), "image/png")
+    put admin_user_path(@user), params: { user: { current_password: "wrong", avatar: avatar, **NEW_PASSWORD } }
+
+    assert_select "main form", /Current password is not right/
+    assert_select "main form", /Enter your new password again/
+    assert_select "main form", /Choose your picture again/
+    assert_not @user.reload.avatar.attached?
   end
 
   test "a new password on your own user page keeps you signed in" do
